@@ -2,23 +2,88 @@
 import { useState, useEffect, useRef } from 'react'
 import '../CampusSafety.css'
 
+const responseStages = [
+  'pending',
+  'acknowledged',
+  'responding',
+  'resolved'
+]
+
+const statusContent = {
+  pending: {
+    icon: '!',
+    label: 'REQUEST CREATED',
+    title: 'Awaiting acknowledgement',
+    description:
+      'Your simulated emergency request is available in the UniTap Security Control Centre.'
+  },
+  acknowledged: {
+    icon: '✓',
+    label: 'REQUEST ACKNOWLEDGED',
+    title: 'Security has acknowledged your request',
+    description:
+      'The demonstration security operator has reviewed your emergency request.'
+  },
+  responding: {
+    icon: '↗',
+    label: 'RESPONSE IN PROGRESS',
+    title: 'Simulated response underway',
+    description:
+      'The demonstration security operator has started a simulated response. No real assistance has been dispatched.'
+  },
+  resolved: {
+    icon: '✓',
+    label: 'REQUEST RESOLVED',
+    title: 'Demonstration completed',
+    description:
+      'The simulated emergency response has been marked as resolved.'
+  },
+  cancelled: {
+    icon: '×',
+    label: 'REQUEST CANCELLED',
+    title: 'Request cancelled',
+    description:
+      'Your simulated emergency request has been cancelled.'
+  }
+}
+
 export default function CampusSafety({
   studentName = 'Demo Student',
   studentNumber = '',
+  request = null,
+  onCreateRequest,
+  onCancelRequest,
+  onResetRequest,
+  onOpenSecurity,
   onBack
 }) {
 
-  const [status, setStatus] = useState('idle')
   const [holding, setHolding] = useState(false)
   const [progress, setProgress] = useState(0)
-  const [location, setLocation] = useState(null)
-  const [locationMessage, setLocationMessage] = useState('')
-  const [requestTime, setRequestTime] = useState('')
-  const [reference, setReference] = useState('')
+  const [locating, setLocating] = useState(false)
+  const [localCancelled, setLocalCancelled] = useState(false)
 
   const holdTimer = useRef(null)
   const holdStarted = useRef(0)
   const requestVersion = useRef(0)
+  const activating = useRef(false)
+
+  const status = locating
+    ? 'locating'
+    : request?.status ||
+      (localCancelled ? 'cancelled' : 'idle')
+
+  const location = request?.location || null
+  const reference = request?.reference || ''
+  const currentContent = statusContent[status]
+
+  const activeRequest = [
+    'pending',
+    'acknowledged',
+    'responding'
+  ].includes(status)
+
+  const currentStage = responseStages.indexOf(status)
 
   useEffect(() => {
     return () => {
@@ -36,23 +101,27 @@ export default function CampusSafety({
     setProgress(0)
   }
 
-  // CREATE SIMULATED EMERGENCY REQUEST
+  // CREATE SHARED EMERGENCY REQUEST
 
   const activateSOS = () => {
 
+    if (activating.current || request) return
+
+    activating.current = true
+
     stopHolding()
+    setLocalCancelled(false)
+    setLocating(true)
 
     const currentRequest = ++requestVersion.current
 
-    setStatus('locating')
-    setLocation(null)
-    setLocationMessage('Requesting your location...')
+    const createdAt = new Date().toISOString()
 
-    setRequestTime(
-      new Date().toLocaleString('en-ZA')
-    )
+    const id = globalThis.crypto?.randomUUID?.() ||
+      `${Date.now()}-${Math.random().toString(36).slice(2)}`
 
-    setReference(`DEMO-${Date.now().toString().slice(-8)}`)
+    const reference =
+      `DEMO-${id.replace(/-/g, '').slice(-8).toUpperCase()}`
 
     const finishRequest = (coordinates, message) => {
 
@@ -60,9 +129,26 @@ export default function CampusSafety({
         return
       }
 
-      setLocation(coordinates)
-      setLocationMessage(message)
-      setStatus('pending')
+      onCreateRequest?.({
+        id,
+        reference,
+        studentName,
+        studentNumber,
+        createdAt,
+        updatedAt: new Date().toISOString(),
+        location: coordinates,
+        locationMessage: message,
+        status: 'pending',
+        history: [
+          {
+            status: 'pending',
+            timestamp: new Date().toISOString()
+          }
+        ]
+      })
+
+      setLocating(false)
+      activating.current = false
     }
 
     if (!navigator.geolocation) {
@@ -75,43 +161,59 @@ export default function CampusSafety({
       return
     }
 
-    navigator.geolocation.getCurrentPosition(
+    try {
 
-      position => {
+      navigator.geolocation.getCurrentPosition(
 
-        finishRequest(
-          {
-            latitude: position.coords.latitude,
-            longitude: position.coords.longitude,
-            accuracy: position.coords.accuracy
-          },
-          'Location captured for this demonstration.'
-        )
-      },
+        position => {
 
-      error => {
+          finishRequest(
+            {
+              latitude: position.coords.latitude,
+              longitude: position.coords.longitude,
+              accuracy: position.coords.accuracy
+            },
+            'Location captured for this demonstration.'
+          )
+        },
 
-        finishRequest(
-          null,
-          error.code === 1
-            ? 'Location permission was denied.'
-            : 'Unable to retrieve your location.'
-        )
-      },
+        error => {
 
-      {
-        enableHighAccuracy: true,
-        timeout: 10000,
-        maximumAge: 0
-      }
-    )
+          finishRequest(
+            null,
+            error.code === 1
+              ? 'Location permission was denied.'
+              : 'Unable to retrieve your location.'
+          )
+        },
+
+        {
+          enableHighAccuracy: true,
+          timeout: 10000,
+          maximumAge: 0
+        }
+
+      )
+
+    } catch {
+
+      finishRequest(
+        null,
+        'Location could not be requested.'
+      )
+
+    }
   }
 
   // THREE-SECOND HOLD
 
   const startHolding = () => {
 
-    if (status !== 'idle' || holdTimer.current) {
+    if (
+      status !== 'idle' ||
+      holdTimer.current ||
+      activating.current
+    ) {
       return
     }
 
@@ -136,15 +238,6 @@ export default function CampusSafety({
     }, 30)
   }
 
-  // SIMULATED SECURITY ACKNOWLEDGEMENT
-
-  const acknowledgeRequest = () => {
-
-    if (status === 'pending') {
-      setStatus('acknowledged')
-    }
-  }
-
   // CANCEL REQUEST
 
   const cancelRequest = () => {
@@ -152,10 +245,22 @@ export default function CampusSafety({
     requestVersion.current += 1
 
     stopHolding()
-    setStatus('cancelled')
+
+    activating.current = false
+    setLocating(false)
+
+    if (request) {
+
+      onCancelRequest?.(request.id)
+
+    } else {
+
+      setLocalCancelled(true)
+
+    }
   }
 
-  // RESET DEMONSTRATION
+  // RESET STUDENT DEMONSTRATION
 
   const resetRequest = () => {
 
@@ -163,19 +268,32 @@ export default function CampusSafety({
 
     stopHolding()
 
-    setStatus('idle')
-    setLocation(null)
-    setLocationMessage('')
-    setRequestTime('')
-    setReference('')
+    activating.current = false
+
+    setLocating(false)
+    setLocalCancelled(false)
+
+    onResetRequest?.()
   }
+
+  // NAVIGATION
 
   const handleBack = () => {
 
     requestVersion.current += 1
+
     stopHolding()
 
+    activating.current = false
+
     onBack?.()
+  }
+
+  const openSecurityDashboard = () => {
+
+    stopHolding()
+
+    onOpenSecurity?.()
   }
 
   return (
@@ -206,7 +324,7 @@ export default function CampusSafety({
 
       </div>
 
-      {/* PROTOTYPE WARNING */}
+      {/* DEMONSTRATION WARNING */}
 
       <div className="safety-demo-banner">
 
@@ -243,6 +361,7 @@ export default function CampusSafety({
             <div className="sos-inner-ring">
 
               <button
+                type="button"
                 className={`sos-button ${
                   holding ? 'sos-holding' : ''
                 }`}
@@ -362,120 +481,167 @@ export default function CampusSafety({
 
       )}
 
-      {/* PENDING REQUEST */}
+      {/* SHARED REQUEST STATUS */}
 
-      {status === 'pending' && (
+      {currentContent && (
 
-        <div
-          className="safety-status-card"
-          role="status"
-        >
+        <div className="safety-status-card">
 
-          <div className="safety-status-icon pending">
-            !
+          <div role="status" aria-live="polite">
+
+            <div
+              className={`safety-status-icon ${status}`}
+            >
+              {currentContent.icon}
+            </div>
+
+            <span className="safety-status-label">
+              {currentContent.label}
+            </span>
+
+            <h2>{currentContent.title}</h2>
+
+            <p>{currentContent.description}</p>
+
+            {reference && (
+
+              <div className="safety-reference">
+
+                <small>REQUEST REFERENCE</small>
+
+                <strong>{reference}</strong>
+
+              </div>
+
+            )}
+
           </div>
 
-          <span className="safety-status-label">
-            SIMULATED REQUEST
-          </span>
+          {activeRequest && (
 
-          <h2>Awaiting acknowledgement</h2>
+            <>
 
-          <p>
-            Your demonstration request has been
-            created locally. No real security officer
-            has received this request.
-          </p>
+              <button
+                className="safety-primary-button"
+                onClick={openSecurityDashboard}
+              >
+                Open Security Control Centre — Demo
+              </button>
 
-          <div className="safety-reference">
+              <button
+                className="safety-secondary-button"
+                onClick={cancelRequest}
+              >
+                Cancel Demo Request
+              </button>
 
-            <small>REQUEST REFERENCE</small>
+            </>
 
-            <strong>{reference}</strong>
+          )}
 
-          </div>
+          {(status === 'resolved' ||
+            status === 'cancelled') && (
 
-          <button
-            className="safety-secondary-button"
-            onClick={cancelRequest}
-          >
-            Cancel Demo Request
-          </button>
+            <button
+              className="safety-primary-button"
+              onClick={resetRequest}
+            >
+              Return to Campus Safety
+            </button>
+
+          )}
 
         </div>
 
       )}
 
-      {/* ACKNOWLEDGED */}
+      {/* RESPONSE TRACKER */}
 
-      {status === 'acknowledged' && (
+      {request && status !== 'cancelled' && (
 
-        <div
-          className="safety-status-card"
-          role="status"
-        >
+        <div className="safety-information-card">
 
-          <div className="safety-status-icon acknowledged">
-            ✓
+          <h2>Emergency Response Progress</h2>
+
+          <div className="safety-response-tracker">
+
+            {[
+              {
+                status: 'pending',
+                title: 'Request created',
+                description:
+                  'Your simulated SOS request is available.'
+              },
+              {
+                status: 'acknowledged',
+                title: 'Security acknowledged',
+                description:
+                  'The demo operator has reviewed your request.'
+              },
+              {
+                status: 'responding',
+                title: 'Response underway',
+                description:
+                  'A simulated response has started.'
+              },
+              {
+                status: 'resolved',
+                title: 'Request resolved',
+                description:
+                  'The demonstration response is complete.'
+              }
+            ].map((stage, index) => {
+
+              const completed = currentStage >= index
+              const current = currentStage === index
+
+              const historyEntry = request.history?.find(
+                entry => entry.status === stage.status
+              )
+
+              return (
+
+                <div
+                  key={stage.status}
+                  className={`safety-tracker-step ${
+                    completed ? 'completed' : ''
+                  } ${current ? 'current' : ''}`}
+                  aria-current={current ? 'step' : undefined}
+                >
+
+                  <div className="safety-tracker-icon">
+                    {completed ? '✓' : index + 1}
+                  </div>
+
+                  <div className="safety-tracker-content">
+
+                    <strong>{stage.title}</strong>
+
+                    <p>{stage.description}</p>
+
+                    {historyEntry && (
+
+                      <small className="safety-tracker-time">
+
+                        {new Date(
+                          historyEntry.timestamp
+                        ).toLocaleTimeString('en-ZA', {
+                          hour: '2-digit',
+                          minute: '2-digit'
+                        })}
+
+                      </small>
+
+                    )}
+
+                  </div>
+
+                </div>
+
+              )
+            })}
+
           </div>
-
-          <span className="safety-status-label">
-            SIMULATED ACKNOWLEDGEMENT
-          </span>
-
-          <h2>Demo request acknowledged</h2>
-
-          <p>
-            The simulated security operator has
-            acknowledged your request.
-            No real assistance has been dispatched.
-          </p>
-
-          <div className="safety-reference">
-
-            <small>REQUEST REFERENCE</small>
-
-            <strong>{reference}</strong>
-
-          </div>
-
-          <button
-            className="safety-primary-button"
-            onClick={resetRequest}
-          >
-            End Demonstration
-          </button>
-
-        </div>
-
-      )}
-
-      {/* CANCELLED */}
-
-      {status === 'cancelled' && (
-
-        <div
-          className="safety-status-card"
-          role="status"
-        >
-
-          <div className="safety-status-icon cancelled">
-            ×
-          </div>
-
-          <h2>Request cancelled</h2>
-
-          <p>
-            Your simulated emergency request
-            has been cancelled.
-          </p>
-
-          <button
-            className="safety-primary-button"
-            onClick={resetRequest}
-          >
-            Return to Campus Safety
-          </button>
 
         </div>
 
@@ -489,32 +655,14 @@ export default function CampusSafety({
 
         <div className="safety-information-row">
 
-          <div className="safety-info-icon">
-            ID
-          </div>
+          <div className="safety-info-icon">ID</div>
 
           <div>
 
             <small>STUDENT NAME</small>
 
-            <strong>{studentName}</strong>
-
-          </div>
-
-        </div>
-
-        <div className="safety-information-row">
-
-          <div className="safety-info-icon">
-            #
-          </div>
-
-          <div>
-
-            <small>STUDENT NUMBER</small>
-
             <strong>
-              {studentNumber || 'Not provided'}
+              {request?.studentName || studentName}
             </strong>
 
           </div>
@@ -523,9 +671,25 @@ export default function CampusSafety({
 
         <div className="safety-information-row">
 
-          <div className="safety-info-icon">
-            ▣
+          <div className="safety-info-icon">#</div>
+
+          <div>
+
+            <small>STUDENT NUMBER</small>
+
+            <strong>
+              {request?.studentNumber ||
+                studentNumber ||
+                'Not provided'}
+            </strong>
+
           </div>
+
+        </div>
+
+        <div className="safety-information-row">
+
+          <div className="safety-info-icon">▣</div>
 
           <div>
 
@@ -547,17 +711,17 @@ export default function CampusSafety({
 
         <div className="safety-information-row">
 
-          <div className="safety-info-icon">
-            ◎
-          </div>
+          <div className="safety-info-icon">◎</div>
 
           <div>
 
             <small>LOCATION STATUS</small>
 
             <strong>
-              {locationMessage ||
-                'Requested when SOS is activated'}
+              {locating
+                ? 'Requesting your location...'
+                : request?.locationMessage ||
+                  'Requested when SOS is activated'}
             </strong>
 
           </div>
@@ -603,87 +767,111 @@ export default function CampusSafety({
         )}
 
         <p className="safety-privacy-note">
-          Location is requested only when you activate
-          SOS. In this prototype, it remains in the
-          component's temporary memory and is not
-          transmitted to campus security.
+          Location is requested only when SOS is activated.
+          Request information is held temporarily in the
+          application's shared memory. No information is
+          sent to campus security. The operator map uses
+          external OpenStreetMap tiles, which may reveal
+          the approximate displayed map area to its provider.
         </p>
 
       </div>
 
-      {/* SECURITY OPERATOR DEMONSTRATION */}
+      {/* REQUEST SUMMARY */}
 
-      {(status === 'pending' ||
-        status === 'acknowledged') && (
+      {request && (
 
         <div className="security-demo-card">
 
           <span className="security-demo-label">
-            OPERATOR SIMULATION
+            CONNECTED DEMONSTRATION
           </span>
 
-          <h2>Security Response Preview</h2>
+          <h2>Security Request Summary</h2>
 
           <p>
-            A preview of the information a security
-            operator could receive in a future
-            integrated system.
+            The student interface and Security Control
+            Centre share the same simulated request.
           </p>
 
           <div className="security-request-details">
 
             <div>
+
               <span>Request type</span>
-              <strong>Student SOS</strong>
+
+              <strong>Student SOS — Demo</strong>
+
             </div>
 
             <div>
+
+              <span>Reference</span>
+
+              <strong>{reference}</strong>
+
+            </div>
+
+            <div>
+
               <span>Student</span>
-              <strong>{studentName}</strong>
+
+              <strong>{request.studentName}</strong>
+
             </div>
 
             <div>
+
               <span>Student number</span>
+
               <strong>
-                {studentNumber || 'Not provided'}
+                {request.studentNumber || 'Not provided'}
               </strong>
+
             </div>
 
             <div>
-              <span>Time</span>
-              <strong>{requestTime}</strong>
+
+              <span>Time created</span>
+
+              <strong>
+                {new Date(
+                  request.createdAt
+                ).toLocaleString('en-ZA')}
+              </strong>
+
             </div>
 
             <div>
+
               <span>Location</span>
+
               <strong>
                 {location
                   ? 'Coordinates available'
                   : 'Unavailable'}
               </strong>
+
             </div>
 
             <div>
+
               <span>Status</span>
-              <strong>
-                {status === 'acknowledged'
-                  ? 'Acknowledged — Demo'
-                  : 'Pending — Demo'}
+
+              <strong className="safety-summary-status">
+                {status}
               </strong>
+
             </div>
 
           </div>
 
-          {status === 'pending' && (
-
-            <button
-              className="security-acknowledge-button"
-              onClick={acknowledgeRequest}
-            >
-              Simulate Security Acknowledgement
-            </button>
-
-          )}
+          <button
+            className="security-acknowledge-button"
+            onClick={openSecurityDashboard}
+          >
+            View Security Control Centre
+          </button>
 
         </div>
 

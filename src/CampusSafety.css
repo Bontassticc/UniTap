@@ -8,6 +8,10 @@
   color: #172b4d;
 }
 
+.campus-safety-page * {
+  box-sizing: border-box;
+}
+
 /* BACK BUTTON */
 
 .safety-back-button {
@@ -100,7 +104,6 @@
 
 .sos-progress-ring {
   width: 218px;
-  height: 218px;
   max-width: 100%;
   aspect-ratio: 1;
   display: flex;
@@ -111,8 +114,8 @@
 }
 
 .sos-inner-ring {
-  width: 198px;
-  height: 198px;
+  width: 91%;
+  aspect-ratio: 1;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -121,8 +124,8 @@
 }
 
 .sos-button {
-  width: 168px;
-  height: 168px;
+  width: 85%;
+  aspect-ratio: 1;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -242,6 +245,16 @@
 }
 
 .safety-status-icon.acknowledged {
+  background: #dbeafe;
+  color: #1d4ed8;
+}
+
+.safety-status-icon.responding {
+  background: #fef3c7;
+  color: #b45309;
+}
+
+.safety-status-icon.resolved {
   background: #dcfce7;
   color: #15803d;
 }
@@ -290,6 +303,7 @@
 .safety-reference strong {
   font-size: 17px;
   color: #173b70;
+  overflow-wrap: anywhere;
 }
 
 /* LOADING SPINNER */
@@ -321,6 +335,7 @@
   font-family: inherit;
   font-size: 13px;
   font-weight: 600;
+  line-height: 1.5;
   cursor: pointer;
 }
 
@@ -330,10 +345,114 @@
   color: #ffffff;
 }
 
+.safety-primary-button:hover {
+  background: #102b50;
+}
+
 .safety-secondary-button {
   background: #ffffff;
   border: 1px solid #e2e8f0;
   color: #64748b;
+}
+
+.safety-secondary-button:hover {
+  background: #f8fafc;
+}
+
+/* =====================================
+   RESPONSE TRACKER
+===================================== */
+
+.safety-response-tracker {
+  display: flex;
+  flex-direction: column;
+  padding: 5px 0;
+}
+
+.safety-tracker-step {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  min-height: 80px;
+  padding-bottom: 22px;
+}
+
+.safety-tracker-step:last-child {
+  min-height: auto;
+  padding-bottom: 0;
+}
+
+.safety-tracker-step:not(:last-child)::before {
+  content: '';
+  position: absolute;
+  left: 17px;
+  top: 35px;
+  bottom: 0;
+  width: 2px;
+  background: #e2e8f0;
+}
+
+.safety-tracker-step.completed:not(.current)::before {
+  background: #173b70;
+}
+
+.safety-tracker-icon {
+  position: relative;
+  z-index: 1;
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #f1f5f9;
+  border: 1px solid #e2e8f0;
+  border-radius: 50%;
+  color: #64748b;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.safety-tracker-step.completed .safety-tracker-icon {
+  background: #173b70;
+  border-color: #173b70;
+  color: #ffffff;
+}
+
+.safety-tracker-step.current .safety-tracker-icon {
+  box-shadow: 0 0 0 4px #dbeafe;
+}
+
+.safety-tracker-content {
+  flex: 1;
+  min-width: 0;
+  padding-top: 3px;
+}
+
+.safety-tracker-content strong {
+  font-size: 13px;
+  color: #64748b;
+}
+
+.safety-tracker-step.completed
+.safety-tracker-content strong {
+  color: #173b70;
+}
+
+.safety-tracker-content p {
+  margin: 6px 0;
+  font-size: 11px;
+  line-height: 1.7;
+  color: #64748b;
+}
+
+.safety-tracker-time {
+  display: inline-block;
+  margin-top: 3px;
+  font-size: 10px;
+  font-weight: 600;
+  color: #173b70;
 }
 
 /* =====================================
@@ -406,7 +525,7 @@
 
 .safety-coordinates {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 16px;
   padding: 16px;
   margin-top: 15px;
@@ -429,6 +548,7 @@
 .safety-coordinates strong {
   font-size: 13px;
   color: #173b70;
+  overflow-wrap: anywhere;
 }
 
 .safety-privacy-note {
@@ -439,7 +559,7 @@
 }
 
 /* =====================================
-   SECURITY OPERATOR PREVIEW
+   SECURITY REQUEST SUMMARY
 ===================================== */
 
 .security-demo-card {
@@ -495,6 +615,10 @@
   overflow-wrap: anywhere;
 }
 
+.safety-summary-status {
+  text-transform: capitalize;
+}
+
 .security-acknowledge-button {
   width: 100%;
   padding: 15px;
@@ -505,7 +629,12 @@
   font-family: inherit;
   font-size: 12px;
   font-weight: 700;
+  line-height: 1.5;
   cursor: pointer;
+}
+
+.security-acknowledge-button:hover {
+  background: #edf3fa;
 }
 
 /* EMERGENCY GUIDANCE */
@@ -529,6 +658,19 @@
 .campus-safety-page button:focus-visible {
   outline: 3px solid #60a5fa;
   outline-offset: 5px;
+}
+
+@media (max-width: 360px) {
+
+  .campus-safety-page {
+    padding-right: 14px;
+    padding-left: 14px;
+  }
+
+  .safety-coordinates {
+    grid-template-columns: 1fr;
+  }
+
 }
 
 @media (prefers-reduced-motion: reduce) {
