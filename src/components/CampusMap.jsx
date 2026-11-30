@@ -32,64 +32,159 @@ const buildingIcon = L.icon({
   popupAnchor: [1, -34]
 })
 
-// MAP CAMERA
+// =====================================
+// BUILDING LOOKUP
+// =====================================
 
-function MapFocus({ building, userLocation, route }) {
+function findBuilding(value) {
+
+  if (!value) {
+    return null
+  }
+
+  const normalise = text =>
+    String(text || '')
+      .trim()
+      .toLowerCase()
+      .replace(/\s+building$/, '')
+
+  return campusBuildings.find(
+    building =>
+      building.id === value ||
+      normalise(building.name) === normalise(value)
+  ) || null
+
+}
+
+// =====================================
+// MAP CAMERA
+// =====================================
+
+function MapFocus({
+  building,
+  userLocation,
+  route
+}) {
+
   const map = useMap()
 
   useEffect(() => {
+
     if (route.length > 0) {
-      map.fitBounds(L.latLngBounds(route), {
-        padding: [35, 35],
-        maxZoom: 18
-      })
+
+      map.fitBounds(
+        L.latLngBounds(route),
+        {
+          padding: [35, 35],
+          maxZoom: 18
+        }
+      )
+
+    } else if (
+      building &&
+      userLocation &&
+      L.latLng(userLocation).distanceTo(
+        L.latLng(campusCenter)
+      ) <= 3000
+    ) {
+
+      map.fitBounds(
+        L.latLngBounds([
+          building.coordinates,
+          userLocation
+        ]),
+        {
+          padding: [35, 35],
+          maxZoom: 18
+        }
+      )
+
     } else if (building) {
-      map.flyTo(building.coordinates, 18, {
-        duration: 1.2
-      })
+
+      map.flyTo(
+        building.coordinates,
+        18,
+        {
+          duration: 1.2
+        }
+      )
+
     } else if (userLocation) {
-      map.flyTo(userLocation, 18, {
-        duration: 1.2
-      })
+
+      map.flyTo(
+        userLocation,
+        18,
+        {
+          duration: 1.2
+        }
+      )
+
     }
-  }, [building, userLocation, route, map])
+
+  }, [
+    building,
+    userLocation,
+    route,
+    map
+  ])
 
   return null
+
 }
 
+// =====================================
 // DISTANCE FORMATTING
+// =====================================
 
 function formatDistance(meters) {
+
   if (meters >= 1000) {
+
     return `${(meters / 1000).toFixed(1)} km`
+
   }
 
   return `${Math.round(meters)} m`
+
 }
 
+// =====================================
 // WALKING INSTRUCTIONS
+// =====================================
 
 function getInstruction(step) {
+
   const type = step.maneuver?.type
   const modifier = step.maneuver?.modifier
   const name = step.name
 
-  const road = name ? ` onto ${name}` : ''
+  const road = name
+    ? ` onto ${name}`
+    : ''
 
   if (type === 'depart') {
+
     return name
       ? `Start walking along ${name}`
       : 'Start walking along the path'
+
   }
 
   if (type === 'arrive') {
+
     return 'Arrive at your destination'
+
   }
 
-  if (type === 'roundabout' || type === 'rotary') {
+  if (
+    type === 'roundabout' ||
+    type === 'rotary'
+  ) {
+
     return step.maneuver?.exit
       ? `Take exit ${step.maneuver.exit} at the roundabout`
       : 'Continue through the roundabout'
+
   }
 
   if (modifier === 'left') {
@@ -123,17 +218,24 @@ function getInstruction(step) {
   return name
     ? `Continue along ${name}`
     : 'Continue along the path'
+
 }
 
+// =====================================
 // MAIN COMPONENT
+// =====================================
 
-export default function CampusMap() {
+export default function CampusMap({
+  initialDestination = ''
+}) {
 
   const [search, setSearch] = useState('')
   const [campus, setCampus] = useState('All')
 
   const [selectedBuilding, setSelectedBuilding] =
-    useState(null)
+    useState(() =>
+      findBuilding(initialDestination)
+    )
 
   const [userLocation, setUserLocation] =
     useState(null)
@@ -141,35 +243,68 @@ export default function CampusMap() {
   const [locationAccuracy, setLocationAccuracy] =
     useState(null)
 
-  const [locating, setLocating] = useState(false)
+  const [locating, setLocating] =
+    useState(false)
 
-  const [startPoint, setStartPoint] = useState('')
+  const [startPoint, setStartPoint] =
+    useState('')
 
-  const [destination, setDestination] = useState('')
+  const [destination, setDestination] =
+    useState(() =>
+      findBuilding(initialDestination)?.id || ''
+    )
 
-  const [route, setRoute] = useState([])
+  const [route, setRoute] =
+    useState([])
 
   const [routeDetails, setRouteDetails] =
     useState(null)
 
-  const [directions, setDirections] = useState([])
+  const [directions, setDirections] =
+    useState([])
 
   const [loadingRoute, setLoadingRoute] =
     useState(false)
 
-  const [error, setError] = useState('')
+  const [error, setError] = useState(() => {
+
+    if (
+      initialDestination &&
+      !findBuilding(initialDestination)
+    ) {
+
+      return 'The timetable venue could not be matched. Please select a destination manually.'
+
+    }
+
+    return ''
+
+  })
 
   const routeRequest = useRef(null)
+  const locationRequest = useRef(0)
 
-  // CANCEL REQUEST WHEN LEAVING MAP
+  const timetableBuilding =
+    findBuilding(initialDestination)
+
+  // =====================================
+  // CANCEL REQUESTS WHEN LEAVING MAP
+  // =====================================
 
   useEffect(() => {
+
     return () => {
+
       routeRequest.current?.abort()
+      locationRequest.current += 1
+
     }
+
   }, [])
 
+  // =====================================
   // FILTER BUILDINGS
+  // =====================================
 
   const filteredBuildings = campusBuildings.filter(
     building =>
@@ -182,9 +317,12 @@ export default function CampusMap() {
       )
   )
 
+  // =====================================
   // CLEAR EXISTING ROUTE
+  // =====================================
 
   const clearRoute = () => {
+
     routeRequest.current?.abort()
     routeRequest.current = null
 
@@ -193,26 +331,40 @@ export default function CampusMap() {
     setDirections([])
     setLoadingRoute(false)
     setError('')
+
   }
 
+  // =====================================
   // GET STUDENT LOCATION
+  // =====================================
 
   const findMyLocation = () => {
 
     setError('')
 
     if (!navigator.geolocation) {
+
       setError(
         'Location services are not supported by your browser.'
       )
+
       return
+
     }
 
     setLocating(true)
 
+    const requestId = ++locationRequest.current
+
     navigator.geolocation.getCurrentPosition(
 
       position => {
+
+        if (
+          requestId !== locationRequest.current
+        ) {
+          return
+        }
 
         clearRoute()
 
@@ -227,26 +379,36 @@ export default function CampusMap() {
           position.coords.accuracy
         )
 
-        setSelectedBuilding(null)
-
         setStartPoint('current-location')
 
         setLocating(false)
+
       },
 
       locationError => {
 
+        if (
+          requestId !== locationRequest.current
+        ) {
+          return
+        }
+
         setLocating(false)
 
         if (locationError.code === 1) {
+
           setError(
             'Location permission was denied. Please enable it or select a starting building.'
           )
+
         } else {
+
           setError(
             'Unable to find your location. Please select a starting building instead.'
           )
+
         }
+
       },
 
       {
@@ -256,9 +418,12 @@ export default function CampusMap() {
       }
 
     )
+
   }
 
+  // =====================================
   // SELECT DESTINATION
+  // =====================================
 
   const selectBuilding = building => {
 
@@ -269,19 +434,25 @@ export default function CampusMap() {
     })
 
     setDestination(building.id)
+
   }
 
+  // =====================================
   // CALCULATE WALKING ROUTE
+  // =====================================
 
   const calculateRoute = async () => {
 
     clearRoute()
 
     if (!startPoint || !destination) {
+
       setError(
         'Please select a starting point and destination.'
       )
+
       return
+
     }
 
     let startingCoordinates
@@ -289,15 +460,16 @@ export default function CampusMap() {
     if (startPoint === 'current-location') {
 
       if (!userLocation) {
+
         setError(
           'Please use the Use My Location button first.'
         )
+
         return
+
       }
 
       startingCoordinates = userLocation
-
-      // PREVENT ROUTING FROM FAR OUTSIDE CAMPUS
 
       const distanceFromCampus = L.latLng(
         userLocation
@@ -306,36 +478,55 @@ export default function CampusMap() {
       )
 
       if (distanceFromCampus > 3000) {
+
         setError(
           'You appear to be outside the campus area. Select a starting building to demonstrate campus navigation.'
         )
+
         return
+
       }
 
     } else {
 
-      const startingBuilding = campusBuildings.find(
-        building => building.id === startPoint
-      )
+      const startingBuilding =
+        campusBuildings.find(
+          building =>
+            building.id === startPoint
+        )
 
       startingCoordinates =
         startingBuilding?.coordinates
+
     }
 
-    const destinationBuilding = campusBuildings.find(
-      building => building.id === destination
-    )
+    const destinationBuilding =
+      campusBuildings.find(
+        building =>
+          building.id === destination
+      )
 
-    if (!startingCoordinates || !destinationBuilding) {
-      setError('Unable to identify the selected locations.')
+    if (
+      !startingCoordinates ||
+      !destinationBuilding
+    ) {
+
+      setError(
+        'Unable to identify the selected locations.'
+      )
+
       return
+
     }
 
     if (startPoint === destination) {
+
       setError(
         'Your starting point and destination are the same.'
       )
+
       return
+
     }
 
     const endingCoordinates =
@@ -363,7 +554,11 @@ export default function CampusMap() {
       })
 
       if (!response.ok) {
-        throw new Error('Routing service unavailable')
+
+        throw new Error(
+          'Routing service unavailable'
+        )
+
       }
 
       const data = await response.json()
@@ -372,10 +567,16 @@ export default function CampusMap() {
         data.code !== 'Ok' ||
         !data.routes?.length
       ) {
-        throw new Error('No walking route found')
+
+        throw new Error(
+          'No walking route found'
+        )
+
       }
 
-      if (controller.signal.aborted) return
+      if (controller.signal.aborted) {
+        return
+      }
 
       const walkingRoute = data.routes[0]
 
@@ -404,27 +605,39 @@ export default function CampusMap() {
 
     } catch (routeError) {
 
-      if (routeError.name !== 'AbortError') {
+      if (
+        routeError.name !== 'AbortError' &&
+        routeRequest.current === controller
+      ) {
 
         setError(
           'Unable to calculate a walking route. Please check your internet connection or try again later.'
         )
+
       }
 
     } finally {
 
       if (routeRequest.current === controller) {
+
         setLoadingRoute(false)
         routeRequest.current = null
+
       }
+
     }
+
   }
 
+  // =====================================
   // STARTING BUILDING
+  // =====================================
 
-  const startingBuilding = campusBuildings.find(
-    building => building.id === startPoint
-  )
+  const startingBuilding =
+    campusBuildings.find(
+      building =>
+        building.id === startPoint
+    )
 
   return (
 
@@ -446,6 +659,60 @@ export default function CampusMap() {
 
       </div>
 
+      {/* TIMETABLE DESTINATION */}
+
+      {timetableBuilding &&
+        destination === timetableBuilding.id && (
+
+        <div
+          style={{
+            background: '#edf3fa',
+            border: '1px solid #dbeafe',
+            borderRadius: '14px',
+            padding: '16px',
+            marginBottom: '16px',
+            color: '#173b70'
+          }}
+        >
+
+          <span
+            style={{
+              display: 'block',
+              fontSize: '10px',
+              fontWeight: 700,
+              letterSpacing: '1px',
+              marginBottom: '8px'
+            }}
+          >
+            📅 DESTINATION FROM TIMETABLE
+          </span>
+
+          <strong
+            style={{
+              display: 'block',
+              fontSize: '16px',
+              marginBottom: '6px'
+            }}
+          >
+            {timetableBuilding.name}
+          </strong>
+
+          <p
+            style={{
+              fontSize: '12px',
+              lineHeight: 1.7,
+              margin: 0
+            }}
+          >
+            Your lecture venue has been selected.
+            Choose your starting point or use your
+            current location to calculate a walking route.
+          </p>
+
+        </div>
+
+      )}
+
       {/* NAVIGATION PANEL */}
 
       <div className="navigation-panel">
@@ -457,8 +724,11 @@ export default function CampusMap() {
           </span>
 
           <div>
+
             <h2>Plan your journey</h2>
+
             <p>Find a walking route across campus.</p>
+
           </div>
 
         </div>
@@ -468,9 +738,11 @@ export default function CampusMap() {
           onClick={findMyLocation}
           disabled={locating}
         >
+
           {locating
             ? 'Finding your location...'
             : '◎ Use My Location'}
+
         </button>
 
         {userLocation && (
@@ -482,15 +754,21 @@ export default function CampusMap() {
             Location found
 
             {locationAccuracy !== null && (
+
               <small>
+
                 {' '}· Accuracy ±
                 {Math.round(locationAccuracy)} m
+
               </small>
+
             )}
 
           </div>
 
         )}
+
+        {/* STARTING POINT */}
 
         <div className="navigation-field">
 
@@ -502,8 +780,11 @@ export default function CampusMap() {
             id="start-point"
             value={startPoint}
             onChange={event => {
+
               clearRoute()
+
               setStartPoint(event.target.value)
+
             }}
           >
 
@@ -512,9 +793,11 @@ export default function CampusMap() {
             </option>
 
             {userLocation && (
+
               <option value="current-location">
                 My current location
               </option>
+
             )}
 
             {campusBuildings.map(building => (
@@ -523,7 +806,9 @@ export default function CampusMap() {
                 key={building.id}
                 value={building.id}
               >
+
                 {building.name}
+
               </option>
 
             ))}
@@ -531,6 +816,8 @@ export default function CampusMap() {
           </select>
 
         </div>
+
+        {/* DESTINATION */}
 
         <div className="navigation-field">
 
@@ -543,17 +830,26 @@ export default function CampusMap() {
             value={destination}
             onChange={event => {
 
-              const building = campusBuildings.find(
-                item => item.id === event.target.value
-              )
+              const building =
+                campusBuildings.find(
+                  item =>
+                    item.id === event.target.value
+                )
 
               if (building) {
+
                 selectBuilding(building)
+
               } else {
+
                 clearRoute()
+
                 setDestination('')
+
                 setSelectedBuilding(null)
+
               }
+
             }}
           >
 
@@ -567,7 +863,9 @@ export default function CampusMap() {
                 key={building.id}
                 value={building.id}
               >
+
                 {building.name}
+
               </option>
 
             ))}
@@ -581,15 +879,20 @@ export default function CampusMap() {
           onClick={calculateRoute}
           disabled={loadingRoute || locating}
         >
+
           {loadingRoute
             ? 'Calculating walking route...'
             : 'Get Walking Directions →'}
+
         </button>
 
         <p className="navigation-privacy-note">
+
           Route calculations send your selected starting
           and destination coordinates to an external
-          mapping service.
+          mapping service. Map tiles are also loaded
+          from an external provider.
+
         </p>
 
         {error && (
@@ -598,7 +901,9 @@ export default function CampusMap() {
             className="navigation-error"
             role="alert"
           >
+
             {error}
+
           </div>
 
         )}
@@ -613,9 +918,9 @@ export default function CampusMap() {
         className="campus-search"
         placeholder="Search for a building..."
         value={search}
-        onChange={event => {
+        onChange={event =>
           setSearch(event.target.value)
-        }}
+        }
       />
 
       {/* CAMPUS FILTERS */}
@@ -638,7 +943,9 @@ export default function CampusMap() {
             }
             onClick={() => setCampus(option)}
           >
+
             {option}
+
           </button>
 
         ))}
@@ -648,8 +955,11 @@ export default function CampusMap() {
       {/* INTERACTIVE MAP */}
 
       <MapContainer
-        center={campusCenter}
-        zoom={16}
+        center={
+          timetableBuilding?.coordinates ||
+          campusCenter
+        }
+        zoom={timetableBuilding ? 18 : 16}
         scrollWheelZoom={true}
         style={{
           height: '380px',
@@ -673,35 +983,55 @@ export default function CampusMap() {
           )
           .map(building => (
 
-          <Marker
-            key={building.id}
-            position={building.coordinates}
-            icon={buildingIcon}
-            eventHandlers={{
-              click: () => selectBuilding(building)
+            <Marker
+              key={building.id}
+              position={building.coordinates}
+              icon={buildingIcon}
+              eventHandlers={{
+                click: () => selectBuilding(building)
+              }}
+            >
+
+              <Popup>
+
+                <strong>{building.name}</strong>
+
+                <p>{building.campus}</p>
+
+                <p>{building.description}</p>
+
+                <button
+                  className="popup-directions-button"
+                  onClick={() =>
+                    selectBuilding(building)
+                  }
+                >
+                  Set as destination
+                </button>
+
+              </Popup>
+
+            </Marker>
+
+          ))}
+
+        {/* SELECTED DESTINATION */}
+
+        {selectedBuilding && (
+
+          <CircleMarker
+            center={selectedBuilding.coordinates}
+            radius={15}
+            interactive={false}
+            pathOptions={{
+              color: '#173b70',
+              fillColor: '#2563eb',
+              fillOpacity: 0.15,
+              weight: 3
             }}
-          >
+          />
 
-            <Popup>
-
-              <strong>{building.name}</strong>
-
-              <p>{building.campus}</p>
-
-              <p>{building.description}</p>
-
-              <button
-                className="popup-directions-button"
-                onClick={() => selectBuilding(building)}
-              >
-                Set as destination
-              </button>
-
-            </Popup>
-
-          </Marker>
-
-        ))}
+        )}
 
         {/* STUDENT LOCATION */}
 
@@ -736,7 +1066,11 @@ export default function CampusMap() {
             >
 
               <Popup>
-                <strong>Your detected location</strong>
+
+                <strong>
+                  Your detected location
+                </strong>
+
               </Popup>
 
             </CircleMarker>
@@ -761,8 +1095,11 @@ export default function CampusMap() {
           >
 
             <Popup>
+
               <strong>Starting point</strong>
+
               <p>{startingBuilding.name}</p>
+
             </Popup>
 
           </CircleMarker>
@@ -812,18 +1149,27 @@ export default function CampusMap() {
       <div className="map-legend">
 
         <span>
+
           <i className="legend-dot blue"></i>
+
           Your location
+
         </span>
 
         <span>
+
           <i className="legend-dot green"></i>
+
           Starting point
+
         </span>
 
         <span>
+
           <i className="legend-line"></i>
+
           Walking route
+
         </span>
 
       </div>
@@ -845,10 +1191,14 @@ export default function CampusMap() {
             <div>
 
               <strong>
+
                 {Math.max(
                   1,
-                  Math.round(routeDetails.duration / 60)
+                  Math.round(
+                    routeDetails.duration / 60
+                  )
                 )} min
+
               </strong>
 
               <span>Estimated walking time</span>
@@ -858,7 +1208,11 @@ export default function CampusMap() {
             <div>
 
               <strong>
-                {formatDistance(routeDetails.distance)}
+
+                {formatDistance(
+                  routeDetails.distance
+                )}
+
               </strong>
 
               <span>Total distance</span>
@@ -868,10 +1222,15 @@ export default function CampusMap() {
           </div>
 
           <div className="route-advisory">
+
             Follow designated pedestrian paths and
             authorised campus entrances. Routes may
             not reflect locked gates or temporary
             campus restrictions.
+
+            Building coordinates are approximate
+            and may not represent actual entrances.
+
           </div>
 
           <button
@@ -901,19 +1260,25 @@ export default function CampusMap() {
             >
 
               <div className="direction-number">
+
                 {index + 1}
+
               </div>
 
               <div>
 
                 <strong>
+
                   {getInstruction(step)}
+
                 </strong>
 
                 {step.distance > 0 && (
 
                   <p>
+
                     {formatDistance(step.distance)}
+
                   </p>
 
                 )}
@@ -935,7 +1300,9 @@ export default function CampusMap() {
         <h2>Explore Buildings</h2>
 
         {filteredBuildings.length === 0 && (
+
           <p>No buildings found.</p>
+
         )}
 
         {filteredBuildings.map(building => (
@@ -943,7 +1310,9 @@ export default function CampusMap() {
           <button
             key={building.id}
             className="campus-building-card"
-            onClick={() => selectBuilding(building)}
+            onClick={() =>
+              selectBuilding(building)
+            }
           >
 
             <div>
@@ -951,7 +1320,11 @@ export default function CampusMap() {
               <h3>{building.name}</h3>
 
               <p>
-                {building.campus} · {building.category}
+
+                {building.campus}
+                {' · '}
+                {building.category}
+
               </p>
 
             </div>
@@ -965,11 +1338,14 @@ export default function CampusMap() {
       </div>
 
       <p className="campus-routing-credit">
+
         Walking routes provided by FOSSGIS / OSRM
         using OpenStreetMap data. Prototype navigation.
+
       </p>
 
     </div>
 
   )
+
 }

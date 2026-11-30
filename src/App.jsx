@@ -1,12 +1,22 @@
 
 import { useState } from 'react'
+
 import './App.css'
 import './CampusMap.css'
+
 import CampusMap from './components/CampusMap'
 import CampusSafety from './components/CampusSafety'
+import SecurityDashboard from './components/SecurityDashboard'
+import Timetable from './components/Timetable'
+
+import { campusBuildings } from './data/campusBuildings'
 
 function App() {
+
+  // =====================================
   // APP STATE
+  // =====================================
+
   const [loggedIn, setLoggedIn] = useState(false)
   const [accessing, setAccessing] = useState(false)
   const [accessGranted, setAccessGranted] = useState(false)
@@ -18,45 +28,84 @@ function App() {
   const [activeTab, setActiveTab] = useState('home')
   const [studentNumber, setStudentNumber] = useState('')
 
+  // =====================================
+  // CAMPUS NAVIGATION STATE
+  // =====================================
+
+  const [mapDestination, setMapDestination] = useState('')
+  const [mapReturnTab, setMapReturnTab] = useState('home')
+
+  // =====================================
+  // CAMPUS SAFETY STATE
+  // =====================================
+
+  const [emergencyRequests, setEmergencyRequests] = useState([])
+  const [activeEmergencyId, setActiveEmergencyId] = useState(null)
+  const [securityReturnTab, setSecurityReturnTab] = useState('safety')
+
+  const activeEmergencyRequest =
+    emergencyRequests.find(
+      request => request.id === activeEmergencyId
+    ) || null
+
+  const hasActiveEmergency = [
+    'pending',
+    'acknowledged',
+    'responding'
+  ].includes(activeEmergencyRequest?.status)
+
+  // =====================================
+  // ACCESS HISTORY
+  // =====================================
+
   const [accessHistory, setAccessHistory] = useState([
     {
       location: 'Main Campus',
       time: '14:12',
-      date: 'Today',
+      date: 'Today'
     },
     {
       location: 'Computer Lab',
       time: '16:48',
-      date: 'Yesterday',
+      date: 'Yesterday'
     },
     {
       location: 'Residence',
       time: '21:03',
-      date: '30 Sep',
-    },
+      date: '30 Sep'
+    }
   ])
 
-  const displayStudentNumber = studentNumber || '12345678'
+  const displayStudentNumber =
+    studentNumber || '12345678'
+
   const studentName = 'Bonolo Morojele'
 
+  // =====================================
   // LOGIN
+  // =====================================
 
   const handleLogin = () => {
     setLoggedIn(true)
   }
 
-  // ACCESS
+  // =====================================
+  // CAMPUS ACCESS
+  // =====================================
 
   const handleAccess = () => {
+
     setAccessing(true)
     setAccessGranted(false)
     setAccessDenied(false)
     setReaderStatus('scanning')
 
     setTimeout(() => {
+
       setAccessing(false)
 
       if (credentialActive) {
+
         setAccessGranted(true)
         setReaderStatus('granted')
 
@@ -64,29 +113,37 @@ function App() {
           location: 'Wits Library',
           time: new Date().toLocaleTimeString([], {
             hour: '2-digit',
-            minute: '2-digit',
+            minute: '2-digit'
           }),
-          date: 'Today',
+          date: 'Today'
         }
 
-        setAccessHistory((previousHistory) => [
+        setAccessHistory(previousHistory => [
           newEntry,
-          ...previousHistory,
+          ...previousHistory
         ])
+
       } else {
+
         setAccessDenied(true)
         setReaderStatus('denied')
+
       }
+
     }, 2500)
   }
 
   const resetAccess = () => {
+
     setAccessGranted(false)
     setAccessDenied(false)
     setReaderStatus('ready')
+
   }
 
+  // =====================================
   // CREDENTIAL MANAGEMENT
+  // =====================================
 
   const suspendCredential = () => {
     setCredentialActive(false)
@@ -96,9 +153,175 @@ function App() {
     setCredentialActive(true)
   }
 
+  // =====================================
+  // CAMPUS MAP NAVIGATION
+  // =====================================
+
+  const openCampusMap = () => {
+
+    setMapDestination('')
+    setMapReturnTab('home')
+    setActiveTab('map')
+
+  }
+
+  const navigateToBuilding = venue => {
+
+    const normalise = value =>
+      String(value || '')
+        .trim()
+        .toLowerCase()
+        .replace(/\s+building$/, '')
+
+    const building = campusBuildings.find(
+      item =>
+        item.id === venue ||
+        normalise(item.name) === normalise(venue)
+    )
+
+    setMapDestination(building?.id || venue)
+    setMapReturnTab('timetable')
+    setActiveTab('map')
+
+  }
+
+  const closeCampusMap = () => {
+
+    setMapDestination('')
+    setActiveTab(mapReturnTab)
+
+  }
+
+  // =====================================
+  // CAMPUS SAFETY REQUESTS
+  // =====================================
+
+  const createEmergencyRequest = request => {
+
+    if (!request?.id || hasActiveEmergency) {
+      return
+    }
+
+    setEmergencyRequests(previousRequests => {
+
+      if (
+        previousRequests.some(
+          item => item.id === request.id
+        )
+      ) {
+        return previousRequests
+      }
+
+      return [
+        request,
+        ...previousRequests
+      ]
+
+    })
+
+    setActiveEmergencyId(request.id)
+
+  }
+
+  const updateEmergencyStatus = (
+    requestId,
+    nextStatus
+  ) => {
+
+    const allowedTransitions = {
+      pending: [
+        'acknowledged',
+        'cancelled'
+      ],
+      acknowledged: [
+        'responding',
+        'cancelled'
+      ],
+      responding: [
+        'resolved',
+        'cancelled'
+      ],
+      resolved: [],
+      cancelled: []
+    }
+
+    const timestamp = new Date().toISOString()
+
+    setEmergencyRequests(previousRequests =>
+      previousRequests.map(request => {
+
+        if (request.id !== requestId) {
+          return request
+        }
+
+        const allowed =
+          allowedTransitions[request.status] || []
+
+        if (!allowed.includes(nextStatus)) {
+          return request
+        }
+
+        return {
+          ...request,
+          status: nextStatus,
+          updatedAt: timestamp,
+          history: [
+            ...(request.history || []),
+            {
+              status: nextStatus,
+              timestamp
+            }
+          ]
+        }
+
+      })
+    )
+
+  }
+
+  const cancelEmergencyRequest = requestId => {
+
+    updateEmergencyStatus(
+      requestId,
+      'cancelled'
+    )
+
+  }
+
+  const resetEmergencyRequest = () => {
+
+    if (
+      activeEmergencyRequest &&
+      ['resolved', 'cancelled'].includes(
+        activeEmergencyRequest.status
+      )
+    ) {
+      setActiveEmergencyId(null)
+    }
+
+  }
+
+  const openSecurityDashboard = (
+    returnTab = 'safety'
+  ) => {
+
+    setSecurityReturnTab(returnTab)
+    setActiveTab('security')
+
+  }
+
+  const closeSecurityDashboard = () => {
+
+    setActiveTab(securityReturnTab)
+
+  }
+
+  // =====================================
   // BOTTOM NAVIGATION
+  // =====================================
 
   const BottomNav = () => (
+
     <nav className="bottom-nav">
 
       <button
@@ -150,12 +373,17 @@ function App() {
       </button>
 
     </nav>
+
   )
 
+  // =====================================
   // LOGIN SCREEN
+  // =====================================
 
   if (!loggedIn) {
+
     return (
+
       <div className="app">
 
         <div className="login-card">
@@ -178,9 +406,11 @@ function App() {
 
           <div className="form-group">
 
-            <label>University</label>
+            <label htmlFor="university">
+              University
+            </label>
 
-            <select>
+            <select id="university">
               <option>Wits University</option>
               <option>University of Cape Town</option>
               <option>University of Pretoria</option>
@@ -190,13 +420,16 @@ function App() {
 
           <div className="form-group">
 
-            <label>Student number</label>
+            <label htmlFor="student-number">
+              Student number
+            </label>
 
             <input
+              id="student-number"
               type="text"
               placeholder="Enter student number"
               value={studentNumber}
-              onChange={(event) =>
+              onChange={event =>
                 setStudentNumber(event.target.value)
               }
             />
@@ -217,19 +450,26 @@ function App() {
         </div>
 
       </div>
+
     )
+
   }
 
+  // =====================================
   // HOW IT WORKS
+  // =====================================
 
   if (showHowItWorks) {
+
     return (
+
       <div className="how-screen">
 
         <div className="how-header">
 
           <button
             className="back-button"
+            aria-label="Go back"
             onClick={() => setShowHowItWorks(false)}
           >
             ←
@@ -254,12 +494,16 @@ function App() {
             <div className="flow-icon">📱</div>
 
             <div>
+
               <span>01</span>
+
               <h2>Your Phone</h2>
+
               <p>
                 Your phone stores your UniTap digital
-                credential.
+                credential in the proposed system.
               </p>
+
             </div>
 
           </div>
@@ -271,12 +515,16 @@ function App() {
             <div className="flow-icon">🪪</div>
 
             <div>
+
               <span>02</span>
+
               <h2>Digital Credential</h2>
+
               <p>
                 Your university identity is linked to an
                 authorised digital credential.
               </p>
+
             </div>
 
           </div>
@@ -288,12 +536,16 @@ function App() {
             <div className="flow-icon">📡</div>
 
             <div>
+
               <span>03</span>
+
               <h2>Campus Reader</h2>
+
               <p>
                 Your phone communicates with a compatible
                 access reader when you tap.
               </p>
+
             </div>
 
           </div>
@@ -305,12 +557,16 @@ function App() {
             <div className="flow-icon">🔐</div>
 
             <div>
+
               <span>04</span>
+
               <h2>Credential Verification</h2>
+
               <p>
                 The system checks whether your credential
                 is valid and authorised for that location.
               </p>
+
             </div>
 
           </div>
@@ -322,12 +578,16 @@ function App() {
             <div className="flow-icon">✓</div>
 
             <div>
+
               <span>05</span>
+
               <h2>Access Decision</h2>
+
               <p>
                 If everything is valid, access is granted.
                 If not, access is denied.
               </p>
+
             </div>
 
           </div>
@@ -347,13 +607,19 @@ function App() {
         </div>
 
       </div>
+
     )
+
   }
 
+  // =====================================
   // ACCESS SCANNING
+  // =====================================
 
   if (accessing) {
+
     return (
+
       <div className="access-screen">
 
         <div className="access-container">
@@ -377,13 +643,19 @@ function App() {
         </div>
 
       </div>
+
     )
+
   }
 
+  // =====================================
   // ACCESS GRANTED
+  // =====================================
 
   if (accessGranted) {
+
     return (
+
       <div className="access-screen">
 
         <div className="access-container">
@@ -430,13 +702,19 @@ function App() {
         </div>
 
       </div>
+
     )
+
   }
 
+  // =====================================
   // ACCESS DENIED
+  // =====================================
 
   if (accessDenied) {
+
     return (
+
       <div className="access-screen">
 
         <div className="access-container">
@@ -462,10 +740,13 @@ function App() {
             </div>
 
             <div className="verification-row">
+
               <span>Access</span>
+
               <strong className="denied-text">
                 Not Authorised
               </strong>
+
             </div>
 
           </div>
@@ -484,19 +765,26 @@ function App() {
         </div>
 
       </div>
+
     )
+
   }
 
+  // =====================================
   // SIMULATED ACCESS READER
+  // =====================================
 
   if (showReader) {
+
     return (
+
       <div className="reader-screen">
 
         <div className="reader-header">
 
           <button
             className="back-button"
+            aria-label="Go back"
             onClick={() => setShowReader(false)}
           >
             ←
@@ -552,8 +840,11 @@ function App() {
         </div>
 
         <div className="reader-info">
+
           <span>LOCATION</span>
+
           <strong>Wits Library</strong>
+
         </div>
 
         <div className="reader-demo-note">
@@ -569,52 +860,125 @@ function App() {
         </div>
 
       </div>
+
     )
+
   }
 
+  // =====================================
+  // SECURITY CONTROL CENTRE
+  // =====================================
+
+  if (activeTab === 'security') {
+
+    return (
+
+      <SecurityDashboard
+        requests={emergencyRequests}
+        onUpdateStatus={updateEmergencyStatus}
+        onBack={closeSecurityDashboard}
+      />
+
+    )
+
+  }
+
+  // =====================================
   // CAMPUS MAP TAB
+  // =====================================
 
   if (activeTab === 'map') {
+
     return (
+
       <div className="mobile-app">
 
         <button
           className="map-back-button"
-          onClick={() => setActiveTab('home')}
+          onClick={closeCampusMap}
         >
-          ← Back to Home
+
+          {mapReturnTab === 'timetable'
+            ? '← Back to Timetable'
+            : '← Back to Home'}
+
         </button>
 
-        <CampusMap />
+        <CampusMap
+          initialDestination={mapDestination}
+        />
 
         <BottomNav />
 
       </div>
+
     )
+
   }
 
+  // =====================================
   // CAMPUS SAFETY TAB
+  // =====================================
 
   if (activeTab === 'safety') {
+
     return (
+
       <div className="mobile-app">
 
         <CampusSafety
           studentName={studentName}
           studentNumber={displayStudentNumber}
+          request={activeEmergencyRequest}
+          onCreateRequest={createEmergencyRequest}
+          onCancelRequest={cancelEmergencyRequest}
+          onResetRequest={resetEmergencyRequest}
+          onOpenSecurity={() =>
+            openSecurityDashboard('safety')
+          }
           onBack={() => setActiveTab('home')}
         />
 
         <BottomNav />
 
       </div>
+
     )
+
   }
 
+  // =====================================
+  // ACADEMIC TIMETABLE TAB
+  // =====================================
+
+  if (activeTab === 'timetable') {
+
+    return (
+
+      <div className="mobile-app">
+
+        <Timetable
+          studentName={studentName}
+          onNavigateToBuilding={navigateToBuilding}
+          onBack={() => setActiveTab('home')}
+        />
+
+        <BottomNav />
+
+      </div>
+
+    )
+
+  }
+
+  // =====================================
   // ACCESS TAB
+  // =====================================
 
   if (activeTab === 'access') {
+
     return (
+
       <div className="mobile-app">
 
         <div className="page-header">
@@ -664,7 +1028,11 @@ function App() {
                   : 'status-badge suspended'
               }
             >
-              {credentialActive ? 'ACTIVE' : 'SUSPENDED'}
+
+              {credentialActive
+                ? 'ACTIVE'
+                : 'SUSPENDED'}
+
             </span>
 
           </div>
@@ -688,13 +1056,19 @@ function App() {
         <BottomNav />
 
       </div>
+
     )
+
   }
 
+  // =====================================
   // DIGITAL ID TAB
+  // =====================================
 
   if (activeTab === 'id') {
+
     return (
+
       <div className="mobile-app">
 
         <div className="page-header">
@@ -710,8 +1084,11 @@ function App() {
         <div className="digital-id-card">
 
           <div className="id-card-top">
+
             <span>UNiTAP</span>
+
             <span>DIGITAL CREDENTIAL</span>
+
           </div>
 
           <div className="id-card-middle">
@@ -719,9 +1096,13 @@ function App() {
             <div className="id-avatar">B</div>
 
             <div>
+
               <span>STUDENT</span>
+
               <h2>{studentName}</h2>
+
               <p>{displayStudentNumber}</p>
+
             </div>
 
           </div>
@@ -731,7 +1112,11 @@ function App() {
             <span>UNIVERSITY CAMPUS</span>
 
             <span className="id-status">
-              ● {credentialActive ? 'ACTIVE' : 'SUSPENDED'}
+
+              ● {credentialActive
+                ? 'ACTIVE'
+                : 'SUSPENDED'}
+
             </span>
 
           </div>
@@ -741,20 +1126,31 @@ function App() {
         <div className="credential-details">
 
           <div>
+
             <span>Credential status</span>
+
             <strong>
-              {credentialActive ? 'Active' : 'Suspended'}
+              {credentialActive
+                ? 'Active'
+                : 'Suspended'}
             </strong>
+
           </div>
 
           <div>
+
             <span>Student number</span>
+
             <strong>{displayStudentNumber}</strong>
+
           </div>
 
           <div>
+
             <span>Institution</span>
+
             <strong>University Campus</strong>
+
           </div>
 
         </div>
@@ -797,13 +1193,19 @@ function App() {
         <BottomNav />
 
       </div>
+
     )
+
   }
 
+  // =====================================
   // SETTINGS TAB
+  // =====================================
 
   if (activeTab === 'settings') {
+
     return (
+
       <div className="mobile-app">
 
         <div className="page-header">
@@ -821,8 +1223,11 @@ function App() {
           <div className="settings-avatar">B</div>
 
           <div>
+
             <strong>{studentName}</strong>
+
             <span>{displayStudentNumber}</span>
+
           </div>
 
         </div>
@@ -834,13 +1239,19 @@ function App() {
           </span>
 
           <button className="settings-row">
+
             <span>University</span>
+
             <strong>University Campus →</strong>
+
           </button>
 
           <button className="settings-row">
+
             <span>Student number</span>
+
             <strong>{displayStudentNumber} →</strong>
+
           </button>
 
         </div>
@@ -855,10 +1266,13 @@ function App() {
             className="settings-row"
             onClick={() => setActiveTab('id')}
           >
+
             <span>Digital credential</span>
 
             <strong>
-              {credentialActive ? 'Active →' : 'Suspended →'}
+              {credentialActive
+                ? 'Active →'
+                : 'Suspended →'}
             </strong>
 
           </button>
@@ -867,8 +1281,32 @@ function App() {
             className="settings-row"
             onClick={() => setShowHowItWorks(true)}
           >
+
             <span>How UniTap works</span>
+
             <strong>→</strong>
+
+          </button>
+
+        </div>
+
+        <div className="settings-section">
+
+          <span className="settings-section-title">
+            DEMONSTRATION TOOLS
+          </span>
+
+          <button
+            className="settings-row"
+            onClick={() =>
+              openSecurityDashboard('settings')
+            }
+          >
+
+            <span>Security Control Centre</span>
+
+            <strong>Demo →</strong>
+
           </button>
 
         </div>
@@ -881,12 +1319,17 @@ function App() {
         <BottomNav />
 
       </div>
+
     )
+
   }
 
+  // =====================================
   // HOME DASHBOARD
+  // =====================================
 
   return (
+
     <div className="mobile-app">
 
       <div className="top-bar">
@@ -907,19 +1350,43 @@ function App() {
 
       <div className="welcome">
 
-        <span>GOOD EVENING</span>
+        <span>WELCOME BACK</span>
 
         <h1>Bonolo 👋</h1>
 
       </div>
+
+      {/* ACTIVE EMERGENCY */}
+
+      {hasActiveEmergency && (
+
+        <button
+          className="secondary-card-button"
+          style={{
+            background: '#fef2f2',
+            color: '#b91c1c',
+            border: '1px solid #fecaca',
+            marginBottom: '16px'
+          }}
+          onClick={() => setActiveTab('safety')}
+        >
+
+          Active SOS request · Demo →
+
+        </button>
+
+      )}
 
       {/* DIGITAL STUDENT CARD */}
 
       <div className="student-card">
 
         <div className="card-top">
+
           <span>UNIVERSITY CAMPUS</span>
+
           <span>DIGITAL ID</span>
+
         </div>
 
         <div className="card-content">
@@ -944,15 +1411,20 @@ function App() {
               }
             ></span>
 
-            {credentialActive ? 'ACTIVE' : 'SUSPENDED'}
+            {credentialActive
+              ? 'ACTIVE'
+              : 'SUSPENDED'}
 
           </div>
 
         </div>
 
         <div className="card-bottom">
+
           <span>DIGITAL CREDENTIAL</span>
+
           <span>UNiTAP</span>
+
         </div>
 
       </div>
@@ -971,47 +1443,69 @@ function App() {
       <section className="services">
 
         <div className="section-heading">
+
           <h2>Campus Services</h2>
+
         </div>
 
         <div className="service-grid">
 
           <button
             className="service-item campus-service"
-            onClick={() => setActiveTab('map')}
+            onClick={openCampusMap}
           >
+
             <span className="service-icon">🗺️</span>
+
             <strong>Campus Map</strong>
+
             <p>Explore your campus</p>
+
           </button>
 
           <button
             className="service-item campus-service safety-service"
             onClick={() => setActiveTab('safety')}
           >
+
             <span className="service-icon">🛡️</span>
+
             <strong>Campus Safety</strong>
+
             <p>Emergency assistance and SOS</p>
+
+            {hasActiveEmergency && (
+              <small>Active demo request</small>
+            )}
+
           </button>
 
           <button
             className="service-item campus-service"
-            disabled
+            onClick={() => setActiveTab('timetable')}
           >
+
             <span className="service-icon">📅</span>
+
             <strong>Timetable</strong>
+
             <p>Your academic schedule</p>
-            <small>Coming soon</small>
+
           </button>
 
           <button
             className="service-item campus-service"
             disabled
           >
+
             <span className="service-icon">📋</span>
+
             <strong>Examinations</strong>
+
             <p>Exam verification</p>
+
             <small>Coming soon</small>
+
           </button>
 
         </div>
@@ -1023,8 +1517,11 @@ function App() {
       <section className="section">
 
         <div className="section-heading">
+
           <h2>Access History</h2>
+
           <span>Recent</span>
+
         </div>
 
         <div className="history-card">
@@ -1039,13 +1536,19 @@ function App() {
               <div className="history-icon">✓</div>
 
               <div className="history-details">
+
                 <strong>{entry.location}</strong>
+
                 <span>Access granted</span>
+
               </div>
 
               <div className="history-time">
+
                 <strong>{entry.time}</strong>
+
                 <span>{entry.date}</span>
+
               </div>
 
             </div>
@@ -1061,8 +1564,11 @@ function App() {
       <section className="section">
 
         <div className="section-heading">
+
           <h2>Credential</h2>
+
           <span>Security</span>
+
         </div>
 
         <div className="credential-management">
@@ -1072,9 +1578,11 @@ function App() {
             <strong>Digital credential</strong>
 
             <p>
+
               {credentialActive
                 ? 'Your credential is active and ready for access.'
                 : 'Your credential is suspended and cannot be used for access.'}
+
             </p>
 
           </div>
@@ -1138,7 +1646,9 @@ function App() {
       <BottomNav />
 
     </div>
+
   )
+
 }
 
 export default App
