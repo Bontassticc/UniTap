@@ -3,11 +3,10 @@ import { useState } from 'react'
 import './App.css'
 import './CampusMap.css'
 import CampusMap from './components/CampusMap'
+import CampusSafety from './components/CampusSafety'
 
 function App() {
-
   // APP STATE
-
   const [loggedIn, setLoggedIn] = useState(false)
   const [accessing, setAccessing] = useState(false)
   const [accessGranted, setAccessGranted] = useState(false)
@@ -38,6 +37,7 @@ function App() {
   ])
 
   const displayStudentNumber = studentNumber || '12345678'
+  const studentName = 'Bonolo Morojele'
 
   // LOGIN
 
@@ -400,7 +400,7 @@ function App() {
 
             <div className="verification-row">
               <span>Student</span>
-              <strong>Bonolo Morojele</strong>
+              <strong>{studentName}</strong>
             </div>
 
             <div className="verification-row">
@@ -453,7 +453,7 @@ function App() {
 
             <div className="verification-row">
               <span>Student</span>
-              <strong>Bonolo Morojele</strong>
+              <strong>{studentName}</strong>
             </div>
 
             <div className="verification-row">
@@ -593,6 +593,24 @@ function App() {
     )
   }
 
+  // CAMPUS SAFETY TAB
+
+  if (activeTab === 'safety') {
+    return (
+      <div className="mobile-app">
+
+        <CampusSafety
+          studentName={studentName}
+          studentNumber={displayStudentNumber}
+          onBack={() => setActiveTab('home')}
+        />
+
+        <BottomNav />
+
+      </div>
+    )
+  }
+
   // ACCESS TAB
 
   if (activeTab === 'access') {
@@ -637,7 +655,7 @@ function App() {
 
           <div className="access-info-row">
 
-            <strong>Bonolo Morojele</strong>
+            <strong>{studentName}</strong>
 
             <span
               className={
@@ -702,7 +720,7 @@ function App() {
 
             <div>
               <span>STUDENT</span>
-              <h2>Bonolo Morojele</h2>
+              <h2>{studentName}</h2>
               <p>{displayStudentNumber}</p>
             </div>
 
@@ -803,7 +821,7 @@ function App() {
           <div className="settings-avatar">B</div>
 
           <div>
-            <strong>Bonolo Morojele</strong>
+            <strong>{studentName}</strong>
             <span>{displayStudentNumber}</span>
           </div>
 
@@ -842,6 +860,7 @@ function App() {
             <strong>
               {credentialActive ? 'Active →' : 'Suspended →'}
             </strong>
+
           </button>
 
           <button
@@ -909,7 +928,7 @@ function App() {
 
             <p className="card-label">STUDENT</p>
 
-            <h2>Bonolo Morojele</h2>
+            <h2>{studentName}</h2>
 
             <p>{displayStudentNumber}</p>
 
@@ -968,12 +987,11 @@ function App() {
 
           <button
             className="service-item campus-service safety-service"
-            disabled
+            onClick={() => setActiveTab('safety')}
           >
             <span className="service-icon">🛡️</span>
             <strong>Campus Safety</strong>
-            <p>Emergency assistance</p>
-            <small>Coming soon</small>
+            <p>Emergency assistance and SOS</p>
           </button>
 
           <button
