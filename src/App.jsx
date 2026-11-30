@@ -1,26 +1,22 @@
+
 import { useState } from 'react'
 import './App.css'
+import './CampusMap.css'
+import CampusMap from './components/CampusMap'
 
 function App() {
-  // -----------------------------
+
   // APP STATE
-  // -----------------------------
 
   const [loggedIn, setLoggedIn] = useState(false)
-
   const [accessing, setAccessing] = useState(false)
   const [accessGranted, setAccessGranted] = useState(false)
   const [accessDenied, setAccessDenied] = useState(false)
-
   const [credentialActive, setCredentialActive] = useState(true)
-
   const [showHowItWorks, setShowHowItWorks] = useState(false)
   const [showReader, setShowReader] = useState(false)
-
   const [readerStatus, setReaderStatus] = useState('ready')
-
   const [activeTab, setActiveTab] = useState('home')
-
   const [studentNumber, setStudentNumber] = useState('')
 
   const [accessHistory, setAccessHistory] = useState([
@@ -41,23 +37,20 @@ function App() {
     },
   ])
 
-  // -----------------------------
+  const displayStudentNumber = studentNumber || '12345678'
+
   // LOGIN
-  // -----------------------------
 
   const handleLogin = () => {
     setLoggedIn(true)
   }
 
-  // -----------------------------
   // ACCESS
-  // -----------------------------
 
   const handleAccess = () => {
     setAccessing(true)
     setAccessGranted(false)
     setAccessDenied(false)
-
     setReaderStatus('scanning')
 
     setTimeout(() => {
@@ -93,9 +86,7 @@ function App() {
     setReaderStatus('ready')
   }
 
-  // -----------------------------
-  // CREDENTIAL
-  // -----------------------------
+  // CREDENTIAL MANAGEMENT
 
   const suspendCredential = () => {
     setCredentialActive(false)
@@ -105,15 +96,17 @@ function App() {
     setCredentialActive(true)
   }
 
-  // -----------------------------
   // BOTTOM NAVIGATION
-  // -----------------------------
 
   const BottomNav = () => (
     <nav className="bottom-nav">
 
       <button
-        className={activeTab === 'home' ? 'nav-item active' : 'nav-item'}
+        className={
+          activeTab === 'home'
+            ? 'nav-item active'
+            : 'nav-item'
+        }
         onClick={() => setActiveTab('home')}
       >
         <span>⌂</span>
@@ -121,7 +114,11 @@ function App() {
       </button>
 
       <button
-        className={activeTab === 'access' ? 'nav-item active' : 'nav-item'}
+        className={
+          activeTab === 'access'
+            ? 'nav-item active'
+            : 'nav-item'
+        }
         onClick={() => setActiveTab('access')}
       >
         <span>◉</span>
@@ -129,7 +126,11 @@ function App() {
       </button>
 
       <button
-        className={activeTab === 'id' ? 'nav-item active' : 'nav-item'}
+        className={
+          activeTab === 'id'
+            ? 'nav-item active'
+            : 'nav-item'
+        }
         onClick={() => setActiveTab('id')}
       >
         <span>▣</span>
@@ -151,9 +152,7 @@ function App() {
     </nav>
   )
 
-  // -----------------------------
   // LOGIN SCREEN
-  // -----------------------------
 
   if (!loggedIn) {
     return (
@@ -161,18 +160,20 @@ function App() {
 
         <div className="login-card">
 
-          <div className="logo-mark">
-            U
-          </div>
+          <div className="logo-mark">U</div>
 
           <div className="login-heading">
-            <span className="eyebrow">DIGITAL CAMPUS IDENTITY</span>
+
+            <span className="eyebrow">
+              DIGITAL CAMPUS IDENTITY
+            </span>
 
             <h1>UniTap</h1>
 
             <p className="tagline">
               Your campus. Your identity. One tap.
             </p>
+
           </div>
 
           <div className="form-group">
@@ -219,9 +220,7 @@ function App() {
     )
   }
 
-  // -----------------------------
   // HOW IT WORKS
-  // -----------------------------
 
   if (showHowItWorks) {
     return (
@@ -237,10 +236,7 @@ function App() {
           </button>
 
           <div>
-            <span className="how-label">
-              UNiTAP
-            </span>
-
+            <span className="how-label">UNiTAP</span>
             <h1>How It Works</h1>
           </div>
 
@@ -248,22 +244,18 @@ function App() {
 
         <p className="how-intro">
           UniTap connects your university identity to a
-          secure digital credential on your phone.
+          digital credential on your phone.
         </p>
 
         <div className="how-flow">
 
           <div className="flow-step">
 
-            <div className="flow-icon">
-              📱
-            </div>
+            <div className="flow-icon">📱</div>
 
             <div>
               <span>01</span>
-
               <h2>Your Phone</h2>
-
               <p>
                 Your phone stores your UniTap digital
                 credential.
@@ -276,15 +268,11 @@ function App() {
 
           <div className="flow-step">
 
-            <div className="flow-icon">
-              🪪
-            </div>
+            <div className="flow-icon">🪪</div>
 
             <div>
               <span>02</span>
-
               <h2>Digital Credential</h2>
-
               <p>
                 Your university identity is linked to an
                 authorised digital credential.
@@ -297,15 +285,11 @@ function App() {
 
           <div className="flow-step">
 
-            <div className="flow-icon">
-              📡
-            </div>
+            <div className="flow-icon">📡</div>
 
             <div>
               <span>03</span>
-
               <h2>Campus Reader</h2>
-
               <p>
                 Your phone communicates with a compatible
                 access reader when you tap.
@@ -318,15 +302,11 @@ function App() {
 
           <div className="flow-step">
 
-            <div className="flow-icon">
-              🔐
-            </div>
+            <div className="flow-icon">🔐</div>
 
             <div>
               <span>04</span>
-
               <h2>Credential Verification</h2>
-
               <p>
                 The system checks whether your credential
                 is valid and authorised for that location.
@@ -339,15 +319,11 @@ function App() {
 
           <div className="flow-step final-step">
 
-            <div className="flow-icon">
-              ✓
-            </div>
+            <div className="flow-icon">✓</div>
 
             <div>
               <span>05</span>
-
               <h2>Access Decision</h2>
-
               <p>
                 If everything is valid, access is granted.
                 If not, access is denied.
@@ -360,9 +336,7 @@ function App() {
 
         <div className="prototype-note">
 
-          <strong>
-            Prototype concept
-          </strong>
+          <strong>Prototype concept</strong>
 
           <p>
             This demonstration simulates the student
@@ -376,9 +350,7 @@ function App() {
     )
   }
 
-  // -----------------------------
-  // ACCESSING / SCANNING
-  // -----------------------------
+  // ACCESS SCANNING
 
   if (accessing) {
     return (
@@ -386,9 +358,7 @@ function App() {
 
         <div className="access-container">
 
-          <div className="nfc-animation">
-            📡
-          </div>
+          <div className="nfc-animation">📡</div>
 
           <h1>Scanning...</h1>
 
@@ -410,9 +380,7 @@ function App() {
     )
   }
 
-  // -----------------------------
   // ACCESS GRANTED
-  // -----------------------------
 
   if (accessGranted) {
     return (
@@ -420,9 +388,7 @@ function App() {
 
         <div className="access-container">
 
-          <div className="success-icon">
-            ✓
-          </div>
+          <div className="success-icon">✓</div>
 
           <h1>Access Granted</h1>
 
@@ -451,7 +417,7 @@ function App() {
 
           <p className="verified-message">
             Your digital credential has been successfully
-            verified.
+            verified in this simulation.
           </p>
 
           <button
@@ -467,9 +433,7 @@ function App() {
     )
   }
 
-  // -----------------------------
   // ACCESS DENIED
-  // -----------------------------
 
   if (accessDenied) {
     return (
@@ -477,9 +441,7 @@ function App() {
 
         <div className="access-container">
 
-          <div className="denied-icon">
-            ✕
-          </div>
+          <div className="denied-icon">✕</div>
 
           <h1>Access Denied</h1>
 
@@ -525,9 +487,7 @@ function App() {
     )
   }
 
-  // -----------------------------
   // SIMULATED ACCESS READER
-  // -----------------------------
 
   if (showReader) {
     return (
@@ -543,50 +503,33 @@ function App() {
           </button>
 
           <div>
-            <span className="how-label">
-              UNiTAP
-            </span>
-
+            <span className="how-label">UNiTAP</span>
             <h1>Access Reader</h1>
           </div>
 
         </div>
 
-        <div
-          className={`reader-device ${readerStatus}`}
-        >
+        <div className={`reader-device ${readerStatus}`}>
 
-          <div className="reader-brand">
-            UNiTAP
-          </div>
+          <div className="reader-brand">UNiTAP</div>
 
           <div className="reader-light"></div>
 
           <div className="reader-icon">
 
             {readerStatus === 'ready' && '📡'}
-
             {readerStatus === 'scanning' && '📱'}
-
             {readerStatus === 'granted' && '✓'}
-
             {readerStatus === 'denied' && '✕'}
 
           </div>
 
           <h2>
 
-            {readerStatus === 'ready' &&
-              'READY TO TAP'}
-
-            {readerStatus === 'scanning' &&
-              'SCANNING'}
-
-            {readerStatus === 'granted' &&
-              'ACCESS GRANTED'}
-
-            {readerStatus === 'denied' &&
-              'ACCESS DENIED'}
+            {readerStatus === 'ready' && 'READY TO TAP'}
+            {readerStatus === 'scanning' && 'SCANNING'}
+            {readerStatus === 'granted' && 'ACCESS GRANTED'}
+            {readerStatus === 'denied' && 'ACCESS DENIED'}
 
           </h2>
 
@@ -609,20 +552,13 @@ function App() {
         </div>
 
         <div className="reader-info">
-
           <span>LOCATION</span>
-
-          <strong>
-            Wits Library
-          </strong>
-
+          <strong>Wits Library</strong>
         </div>
 
         <div className="reader-demo-note">
 
-          <strong>
-            Simulated access reader
-          </strong>
+          <strong>Simulated access reader</strong>
 
           <p>
             This reader is part of the UniTap prototype.
@@ -636,9 +572,28 @@ function App() {
     )
   }
 
-  // -----------------------------
+  // CAMPUS MAP TAB
+
+  if (activeTab === 'map') {
+    return (
+      <div className="mobile-app">
+
+        <button
+          className="map-back-button"
+          onClick={() => setActiveTab('home')}
+        >
+          ← Back to Home
+        </button>
+
+        <CampusMap />
+
+        <BottomNav />
+
+      </div>
+    )
+  }
+
   // ACCESS TAB
-  // -----------------------------
 
   if (activeTab === 'access') {
     return (
@@ -646,13 +601,9 @@ function App() {
 
         <div className="page-header">
 
-          <span className="eyebrow">
-            UNiTAP
-          </span>
+          <span className="eyebrow">UNiTAP</span>
 
-          <h1>
-            Campus Access
-          </h1>
+          <h1>Campus Access</h1>
 
           <p>
             Use your digital credential to access campus
@@ -663,13 +614,9 @@ function App() {
 
         <div className="access-main-card">
 
-          <div className="access-symbol">
-            📡
-          </div>
+          <div className="access-symbol">📡</div>
 
-          <h2>
-            Ready to tap
-          </h2>
+          <h2>Ready to tap</h2>
 
           <p>
             Hold your phone near a compatible UniTap reader.
@@ -686,15 +633,11 @@ function App() {
 
         <div className="access-info-card">
 
-          <span>
-            CURRENT CREDENTIAL
-          </span>
+          <span>CURRENT CREDENTIAL</span>
 
           <div className="access-info-row">
 
-            <strong>
-              Bonolo Morojele
-            </strong>
+            <strong>Bonolo Morojele</strong>
 
             <span
               className={
@@ -730,9 +673,7 @@ function App() {
     )
   }
 
-  // -----------------------------
   // DIGITAL ID TAB
-  // -----------------------------
 
   if (activeTab === 'id') {
     return (
@@ -740,63 +681,36 @@ function App() {
 
         <div className="page-header">
 
-          <span className="eyebrow">
-            UNiTAP
-          </span>
+          <span className="eyebrow">UNiTAP</span>
 
-          <h1>
-            Digital ID
-          </h1>
+          <h1>Digital ID</h1>
 
-          <p>
-            Your university credential.
-          </p>
+          <p>Your university credential.</p>
 
         </div>
 
         <div className="digital-id-card">
 
           <div className="id-card-top">
-
-            <span>
-              UNiTAP
-            </span>
-
-            <span>
-              DIGITAL CREDENTIAL
-            </span>
-
+            <span>UNiTAP</span>
+            <span>DIGITAL CREDENTIAL</span>
           </div>
 
           <div className="id-card-middle">
 
-            <div className="id-avatar">
-              B
-            </div>
+            <div className="id-avatar">B</div>
 
             <div>
-
-              <span>
-                STUDENT
-              </span>
-
-              <h2>
-                Bonolo Morojele
-              </h2>
-
-              <p>
-                12345678
-              </p>
-
+              <span>STUDENT</span>
+              <h2>Bonolo Morojele</h2>
+              <p>{displayStudentNumber}</p>
             </div>
 
           </div>
 
           <div className="id-card-bottom">
 
-            <span>
-              UNIVERSITY CAMPUS
-            </span>
+            <span>UNIVERSITY CAMPUS</span>
 
             <span className="id-status">
               ● {credentialActive ? 'ACTIVE' : 'SUSPENDED'}
@@ -809,33 +723,20 @@ function App() {
         <div className="credential-details">
 
           <div>
-            <span>
-              Credential status
-            </span>
-
+            <span>Credential status</span>
             <strong>
               {credentialActive ? 'Active' : 'Suspended'}
             </strong>
           </div>
 
           <div>
-            <span>
-              Student number
-            </span>
-
-            <strong>
-              12345678
-            </strong>
+            <span>Student number</span>
+            <strong>{displayStudentNumber}</strong>
           </div>
 
           <div>
-            <span>
-              Institution
-            </span>
-
-            <strong>
-              University Campus
-            </strong>
+            <span>Institution</span>
+            <strong>University Campus</strong>
           </div>
 
         </div>
@@ -844,9 +745,7 @@ function App() {
 
           <div className="management-label">
 
-            <strong>
-              Credential security
-            </strong>
+            <strong>Credential security</strong>
 
             <p>
               Manage your digital credential if your phone
@@ -883,9 +782,7 @@ function App() {
     )
   }
 
-  // -----------------------------
   // SETTINGS TAB
-  // -----------------------------
 
   if (activeTab === 'settings') {
     return (
@@ -893,36 +790,21 @@ function App() {
 
         <div className="page-header">
 
-          <span className="eyebrow">
-            UNiTAP
-          </span>
+          <span className="eyebrow">UNiTAP</span>
 
-          <h1>
-            Settings
-          </h1>
+          <h1>Settings</h1>
 
-          <p>
-            Manage your account and preferences.
-          </p>
+          <p>Manage your account and preferences.</p>
 
         </div>
 
         <div className="profile-settings-card">
 
-          <div className="settings-avatar">
-            B
-          </div>
+          <div className="settings-avatar">B</div>
 
           <div>
-
-            <strong>
-              Bonolo Morojele
-            </strong>
-
-            <span>
-              12345678
-            </span>
-
+            <strong>Bonolo Morojele</strong>
+            <span>{displayStudentNumber}</span>
           </div>
 
         </div>
@@ -934,27 +816,13 @@ function App() {
           </span>
 
           <button className="settings-row">
-
-            <span>
-              University
-            </span>
-
-            <strong>
-              University Campus →
-            </strong>
-
+            <span>University</span>
+            <strong>University Campus →</strong>
           </button>
 
           <button className="settings-row">
-
-            <span>
-              Student number
-            </span>
-
-            <strong>
-              12345678 →
-            </strong>
-
+            <span>Student number</span>
+            <strong>{displayStudentNumber} →</strong>
           </button>
 
         </div>
@@ -969,32 +837,19 @@ function App() {
             className="settings-row"
             onClick={() => setActiveTab('id')}
           >
-
-            <span>
-              Digital credential
-            </span>
+            <span>Digital credential</span>
 
             <strong>
-              {credentialActive
-                ? 'Active →'
-                : 'Suspended →'}
+              {credentialActive ? 'Active →' : 'Suspended →'}
             </strong>
-
           </button>
 
           <button
             className="settings-row"
             onClick={() => setShowHowItWorks(true)}
           >
-
-            <span>
-              How UniTap works
-            </span>
-
-            <strong>
-              →
-            </strong>
-
+            <span>How UniTap works</span>
+            <strong>→</strong>
           </button>
 
         </div>
@@ -1010,9 +865,7 @@ function App() {
     )
   }
 
-  // -----------------------------
-  // HOME
-  // -----------------------------
+  // HOME DASHBOARD
 
   return (
     <div className="mobile-app">
@@ -1020,30 +873,24 @@ function App() {
       <div className="top-bar">
 
         <div>
-          <span className="eyebrow">
-            UNiTAP
-          </span>
+
+          <span className="eyebrow">UNiTAP</span>
 
           <div className="top-title">
             Digital Campus Identity
           </div>
+
         </div>
 
-        <div className="profile-circle">
-          B
-        </div>
+        <div className="profile-circle">B</div>
 
       </div>
 
       <div className="welcome">
 
-        <span>
-          GOOD EVENING
-        </span>
+        <span>GOOD EVENING</span>
 
-        <h1>
-          Bonolo 👋
-        </h1>
+        <h1>Bonolo 👋</h1>
 
       </div>
 
@@ -1052,32 +899,19 @@ function App() {
       <div className="student-card">
 
         <div className="card-top">
-
-          <span>
-            UNIVERSITY CAMPUS
-          </span>
-
-          <span>
-            DIGITAL ID
-          </span>
-
+          <span>UNIVERSITY CAMPUS</span>
+          <span>DIGITAL ID</span>
         </div>
 
         <div className="card-content">
 
           <div>
 
-            <p className="card-label">
-              STUDENT
-            </p>
+            <p className="card-label">STUDENT</p>
 
-            <h2>
-              Bonolo Morojele
-            </h2>
+            <h2>Bonolo Morojele</h2>
 
-            <p>
-              12345678
-            </p>
+            <p>{displayStudentNumber}</p>
 
           </div>
 
@@ -1091,24 +925,15 @@ function App() {
               }
             ></span>
 
-            {credentialActive
-              ? 'ACTIVE'
-              : 'SUSPENDED'}
+            {credentialActive ? 'ACTIVE' : 'SUSPENDED'}
 
           </div>
 
         </div>
 
         <div className="card-bottom">
-
-          <span>
-            DIGITAL CREDENTIAL
-          </span>
-
-          <span>
-            UNiTAP
-          </span>
-
+          <span>DIGITAL CREDENTIAL</span>
+          <span>UNiTAP</span>
         </div>
 
       </div>
@@ -1122,20 +947,66 @@ function App() {
         Tap to Access
       </button>
 
+      {/* CAMPUS SERVICES */}
+
+      <section className="services">
+
+        <div className="section-heading">
+          <h2>Campus Services</h2>
+        </div>
+
+        <div className="service-grid">
+
+          <button
+            className="service-item campus-service"
+            onClick={() => setActiveTab('map')}
+          >
+            <span className="service-icon">🗺️</span>
+            <strong>Campus Map</strong>
+            <p>Explore your campus</p>
+          </button>
+
+          <button
+            className="service-item campus-service safety-service"
+            disabled
+          >
+            <span className="service-icon">🛡️</span>
+            <strong>Campus Safety</strong>
+            <p>Emergency assistance</p>
+            <small>Coming soon</small>
+          </button>
+
+          <button
+            className="service-item campus-service"
+            disabled
+          >
+            <span className="service-icon">📅</span>
+            <strong>Timetable</strong>
+            <p>Your academic schedule</p>
+            <small>Coming soon</small>
+          </button>
+
+          <button
+            className="service-item campus-service"
+            disabled
+          >
+            <span className="service-icon">📋</span>
+            <strong>Examinations</strong>
+            <p>Exam verification</p>
+            <small>Coming soon</small>
+          </button>
+
+        </div>
+
+      </section>
+
       {/* ACCESS HISTORY */}
 
       <section className="section">
 
         <div className="section-heading">
-
-          <h2>
-            Access History
-          </h2>
-
-          <span>
-            Recent
-          </span>
-
+          <h2>Access History</h2>
+          <span>Recent</span>
         </div>
 
         <div className="history-card">
@@ -1147,32 +1018,16 @@ function App() {
               key={`${entry.location}-${entry.time}-${index}`}
             >
 
-              <div className="history-icon">
-                ✓
-              </div>
+              <div className="history-icon">✓</div>
 
               <div className="history-details">
-
-                <strong>
-                  {entry.location}
-                </strong>
-
-                <span>
-                  Access granted
-                </span>
-
+                <strong>{entry.location}</strong>
+                <span>Access granted</span>
               </div>
 
               <div className="history-time">
-
-                <strong>
-                  {entry.time}
-                </strong>
-
-                <span>
-                  {entry.date}
-                </span>
-
+                <strong>{entry.time}</strong>
+                <span>{entry.date}</span>
               </div>
 
             </div>
@@ -1188,24 +1043,15 @@ function App() {
       <section className="section">
 
         <div className="section-heading">
-
-          <h2>
-            Credential
-          </h2>
-
-          <span>
-            Security
-          </span>
-
+          <h2>Credential</h2>
+          <span>Security</span>
         </div>
 
         <div className="credential-management">
 
           <div className="management-label">
 
-            <strong>
-              Digital credential
-            </strong>
+            <strong>Digital credential</strong>
 
             <p>
               {credentialActive
@@ -1249,13 +1095,11 @@ function App() {
             UNDERSTAND UNiTAP
           </span>
 
-          <h2>
-            How does UniTap work?
-          </h2>
+          <h2>How does UniTap work?</h2>
 
           <p>
             See how your digital credential connects your
-            phone to secure campus access.
+            phone to campus access.
           </p>
 
         </div>
@@ -1268,44 +1112,6 @@ function App() {
         </button>
 
       </div>
-
-      {/* CAMPUS SERVICES */}
-
-      <section className="services">
-
-        <div className="section-heading">
-
-          <h2>
-            Campus Services
-          </h2>
-
-        </div>
-
-        <div className="service-grid">
-
-          <div className="service-item">
-            <span>▣</span>
-            <p>Buildings</p>
-          </div>
-
-          <div className="service-item">
-            <span>▤</span>
-            <p>Library</p>
-          </div>
-
-          <div className="service-item">
-            <span>⌂</span>
-            <p>Residence</p>
-          </div>
-
-          <div className="service-item">
-            <span>▤</span>
-            <p>Printing</p>
-          </div>
-
-        </div>
-
-      </section>
 
       <div className="prototype-label">
         UniTap Prototype · Not connected to university systems
