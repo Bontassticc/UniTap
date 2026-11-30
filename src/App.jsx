@@ -8,8 +8,15 @@ import CampusMap from './components/CampusMap'
 import CampusSafety from './components/CampusSafety'
 import SecurityDashboard from './components/SecurityDashboard'
 import Timetable from './components/Timetable'
+import Examinations from './components/Examinations'
+import InvigilatorDashboard from './components/InvigilatorDashboard'
 
 import { campusBuildings } from './data/campusBuildings'
+
+import {
+  examinationData,
+  getExamPassReference
+} from './data/examinationData'
 
 function App() {
 
@@ -55,6 +62,15 @@ function App() {
   ].includes(activeEmergencyRequest?.status)
 
   // =====================================
+  // EXAMINATION STATE
+  // =====================================
+
+  const [examCheckIns, setExamCheckIns] = useState([])
+  const [invigilatorExamId, setInvigilatorExamId] = useState('')
+  const [invigilatorReturnTab, setInvigilatorReturnTab] =
+    useState('examinations')
+
+  // =====================================
   // ACCESS HISTORY
   // =====================================
 
@@ -77,7 +93,7 @@ function App() {
   ])
 
   const displayStudentNumber =
-    studentNumber || '12345678'
+    studentNumber.trim() || '12345678'
 
   const studentName = 'Bonolo Morojele'
 
@@ -131,14 +147,13 @@ function App() {
       }
 
     }, 2500)
+
   }
 
   const resetAccess = () => {
-
     setAccessGranted(false)
     setAccessDenied(false)
     setReaderStatus('ready')
-
   }
 
   // =====================================
@@ -165,7 +180,10 @@ function App() {
 
   }
 
-  const navigateToBuilding = venue => {
+  const navigateToBuilding = (
+    venue,
+    returnTab = 'timetable'
+  ) => {
 
     const normalise = value =>
       String(value || '')
@@ -180,7 +198,7 @@ function App() {
     )
 
     setMapDestination(building?.id || venue)
-    setMapReturnTab('timetable')
+    setMapReturnTab(returnTab)
     setActiveTab('map')
 
   }
@@ -191,6 +209,13 @@ function App() {
     setActiveTab(mapReturnTab)
 
   }
+
+  const mapBackLabel =
+    mapReturnTab === 'timetable'
+      ? '← Back to Timetable'
+      : mapReturnTab === 'examinations'
+        ? '← Back to Examinations'
+        : '← Back to Home'
 
   // =====================================
   // CAMPUS SAFETY REQUESTS
@@ -311,8 +336,84 @@ function App() {
   }
 
   const closeSecurityDashboard = () => {
-
     setActiveTab(securityReturnTab)
+  }
+
+  // =====================================
+  // EXAMINATION VERIFICATION
+  // =====================================
+
+  const openInvigilatorDashboard = (
+    examId = '',
+    returnTab = 'examinations'
+  ) => {
+
+    setInvigilatorExamId(examId)
+    setInvigilatorReturnTab(returnTab)
+    setActiveTab('invigilator')
+
+  }
+
+  const closeInvigilatorDashboard = () => {
+
+    setActiveTab(invigilatorReturnTab)
+
+  }
+
+  const recordExamCheckIn = entry => {
+
+    if (!entry?.examId || !credentialActive) {
+      return
+    }
+
+    if (
+      entry.studentNumber !== displayStudentNumber
+    ) {
+      return
+    }
+
+    const exam = examinationData.find(
+      item => item.id === entry.examId
+    )
+
+    if (!exam || exam.eligibility !== 'eligible') {
+      return
+    }
+
+    const newCheckIn = {
+      id: `${exam.id}-${displayStudentNumber}`,
+      examId: exam.id,
+      module: exam.module,
+      moduleCode: exam.moduleCode,
+      studentName,
+      studentNumber: displayStudentNumber,
+      venue: exam.venue,
+      seat: exam.seat,
+      reference: getExamPassReference(
+        exam.id,
+        displayStudentNumber
+      ),
+      checkedInAt: new Date().toISOString()
+    }
+
+    setExamCheckIns(previousCheckIns => {
+
+      const duplicate = previousCheckIns.some(
+        item =>
+          item.examId === exam.id &&
+          item.studentNumber === displayStudentNumber
+      )
+
+      if (duplicate) {
+        return previousCheckIns
+      }
+
+      return [
+        newCheckIn,
+        ...previousCheckIns
+      ]
+
+    })
 
   }
 
@@ -494,16 +595,12 @@ function App() {
             <div className="flow-icon">📱</div>
 
             <div>
-
               <span>01</span>
-
               <h2>Your Phone</h2>
-
               <p>
                 Your phone stores your UniTap digital
                 credential in the proposed system.
               </p>
-
             </div>
 
           </div>
@@ -515,16 +612,12 @@ function App() {
             <div className="flow-icon">🪪</div>
 
             <div>
-
               <span>02</span>
-
               <h2>Digital Credential</h2>
-
               <p>
                 Your university identity is linked to an
                 authorised digital credential.
               </p>
-
             </div>
 
           </div>
@@ -536,16 +629,12 @@ function App() {
             <div className="flow-icon">📡</div>
 
             <div>
-
               <span>03</span>
-
               <h2>Campus Reader</h2>
-
               <p>
                 Your phone communicates with a compatible
                 access reader when you tap.
               </p>
-
             </div>
 
           </div>
@@ -557,16 +646,12 @@ function App() {
             <div className="flow-icon">🔐</div>
 
             <div>
-
               <span>04</span>
-
               <h2>Credential Verification</h2>
-
               <p>
                 The system checks whether your credential
                 is valid and authorised for that location.
               </p>
-
             </div>
 
           </div>
@@ -578,16 +663,12 @@ function App() {
             <div className="flow-icon">✓</div>
 
             <div>
-
               <span>05</span>
-
               <h2>Access Decision</h2>
-
               <p>
                 If everything is valid, access is granted.
                 If not, access is denied.
               </p>
-
             </div>
 
           </div>
@@ -884,6 +965,28 @@ function App() {
   }
 
   // =====================================
+  // INVIGILATOR DASHBOARD
+  // =====================================
+
+  if (activeTab === 'invigilator') {
+
+    return (
+
+      <InvigilatorDashboard
+        studentName={studentName}
+        studentNumber={displayStudentNumber}
+        credentialActive={credentialActive}
+        initialExamId={invigilatorExamId}
+        checkIns={examCheckIns}
+        onCheckIn={recordExamCheckIn}
+        onBack={closeInvigilatorDashboard}
+      />
+
+    )
+
+  }
+
+  // =====================================
   // CAMPUS MAP TAB
   // =====================================
 
@@ -897,15 +1000,12 @@ function App() {
           className="map-back-button"
           onClick={closeCampusMap}
         >
-
-          {mapReturnTab === 'timetable'
-            ? '← Back to Timetable'
-            : '← Back to Home'}
-
+          {mapBackLabel}
         </button>
 
         <CampusMap
           initialDestination={mapDestination}
+          destinationSource={mapReturnTab}
         />
 
         <BottomNav />
@@ -959,7 +1059,44 @@ function App() {
 
         <Timetable
           studentName={studentName}
-          onNavigateToBuilding={navigateToBuilding}
+          onNavigateToBuilding={venue =>
+            navigateToBuilding(venue, 'timetable')
+          }
+          onBack={() => setActiveTab('home')}
+        />
+
+        <BottomNav />
+
+      </div>
+
+    )
+
+  }
+
+  // =====================================
+  // EXAMINATIONS TAB
+  // =====================================
+
+  if (activeTab === 'examinations') {
+
+    return (
+
+      <div className="mobile-app">
+
+        <Examinations
+          studentName={studentName}
+          studentNumber={displayStudentNumber}
+          credentialActive={credentialActive}
+          checkIns={examCheckIns}
+          onNavigateToBuilding={venue =>
+            navigateToBuilding(venue, 'examinations')
+          }
+          onOpenInvigilator={examId =>
+            openInvigilatorDashboard(
+              examId,
+              'examinations'
+            )
+          }
           onBack={() => setActiveTab('home')}
         />
 
@@ -1309,6 +1446,19 @@ function App() {
 
           </button>
 
+          <button
+            className="settings-row"
+            onClick={() =>
+              openInvigilatorDashboard('', 'settings')
+            }
+          >
+
+            <span>Invigilator Dashboard</span>
+
+            <strong>Demo →</strong>
+
+          </button>
+
         </div>
 
         <div className="prototype-label">
@@ -1370,9 +1520,7 @@ function App() {
           }}
           onClick={() => setActiveTab('safety')}
         >
-
           Active SOS request · Demo →
-
         </button>
 
       )}
@@ -1495,16 +1643,23 @@ function App() {
 
           <button
             className="service-item campus-service"
-            disabled
+            onClick={() => setActiveTab('examinations')}
           >
 
             <span className="service-icon">📋</span>
 
             <strong>Examinations</strong>
 
-            <p>Exam verification</p>
+            <p>Exam passes and verification</p>
 
-            <small>Coming soon</small>
+            {examCheckIns.length > 0 && (
+
+              <small>
+                {examCheckIns.length} demo check-in
+                {examCheckIns.length !== 1 ? 's' : ''}
+              </small>
+
+            )}
 
           </button>
 

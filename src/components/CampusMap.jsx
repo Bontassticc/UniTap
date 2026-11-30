@@ -139,9 +139,7 @@ function MapFocus({
 function formatDistance(meters) {
 
   if (meters >= 1000) {
-
     return `${(meters / 1000).toFixed(1)} km`
-
   }
 
   return `${Math.round(meters)} m`
@@ -171,9 +169,7 @@ function getInstruction(step) {
   }
 
   if (type === 'arrive') {
-
     return 'Arrive at your destination'
-
   }
 
   if (
@@ -226,7 +222,8 @@ function getInstruction(step) {
 // =====================================
 
 export default function CampusMap({
-  initialDestination = ''
+  initialDestination = '',
+  destinationSource = 'home'
 }) {
 
   const [search, setSearch] = useState('')
@@ -273,7 +270,7 @@ export default function CampusMap({
       !findBuilding(initialDestination)
     ) {
 
-      return 'The timetable venue could not be matched. Please select a destination manually.'
+      return 'The selected venue could not be matched. Please select a destination manually.'
 
     }
 
@@ -284,8 +281,26 @@ export default function CampusMap({
   const routeRequest = useRef(null)
   const locationRequest = useRef(0)
 
-  const timetableBuilding =
+  const initialBuilding =
     findBuilding(initialDestination)
+
+  const fromExaminations =
+    destinationSource === 'examinations'
+
+  const fromTimetable =
+    destinationSource === 'timetable'
+
+  const destinationLabel = fromExaminations
+    ? '📋 DESTINATION FROM EXAMINATIONS'
+    : fromTimetable
+      ? '📅 DESTINATION FROM TIMETABLE'
+      : '📍 SELECTED DESTINATION'
+
+  const destinationDescription = fromExaminations
+    ? 'Your examination venue has been selected. Choose your starting point or use your current location to calculate a walking route.'
+    : fromTimetable
+      ? 'Your lecture venue has been selected. Choose your starting point or use your current location to calculate a walking route.'
+      : 'Choose your starting point to calculate a walking route to this building.'
 
   // =====================================
   // CANCEL REQUESTS WHEN LEAVING MAP
@@ -659,10 +674,10 @@ export default function CampusMap({
 
       </div>
 
-      {/* TIMETABLE DESTINATION */}
+      {/* PRESELECTED ACADEMIC DESTINATION */}
 
-      {timetableBuilding &&
-        destination === timetableBuilding.id && (
+      {initialBuilding &&
+        destination === initialBuilding.id && (
 
         <div
           style={{
@@ -684,7 +699,7 @@ export default function CampusMap({
               marginBottom: '8px'
             }}
           >
-            📅 DESTINATION FROM TIMETABLE
+            {destinationLabel}
           </span>
 
           <strong
@@ -694,7 +709,7 @@ export default function CampusMap({
               marginBottom: '6px'
             }}
           >
-            {timetableBuilding.name}
+            {initialBuilding.name}
           </strong>
 
           <p
@@ -704,9 +719,7 @@ export default function CampusMap({
               margin: 0
             }}
           >
-            Your lecture venue has been selected.
-            Choose your starting point or use your
-            current location to calculate a walking route.
+            {destinationDescription}
           </p>
 
         </div>
@@ -806,9 +819,7 @@ export default function CampusMap({
                 key={building.id}
                 value={building.id}
               >
-
                 {building.name}
-
               </option>
 
             ))}
@@ -863,9 +874,7 @@ export default function CampusMap({
                 key={building.id}
                 value={building.id}
               >
-
                 {building.name}
-
               </option>
 
             ))}
@@ -901,9 +910,7 @@ export default function CampusMap({
             className="navigation-error"
             role="alert"
           >
-
             {error}
-
           </div>
 
         )}
@@ -943,9 +950,7 @@ export default function CampusMap({
             }
             onClick={() => setCampus(option)}
           >
-
             {option}
-
           </button>
 
         ))}
@@ -956,10 +961,10 @@ export default function CampusMap({
 
       <MapContainer
         center={
-          timetableBuilding?.coordinates ||
+          initialBuilding?.coordinates ||
           campusCenter
         }
-        zoom={timetableBuilding ? 18 : 16}
+        zoom={initialBuilding ? 18 : 16}
         scrollWheelZoom={true}
         style={{
           height: '380px',
@@ -1066,11 +1071,9 @@ export default function CampusMap({
             >
 
               <Popup>
-
                 <strong>
                   Your detected location
                 </strong>
-
               </Popup>
 
             </CircleMarker>
@@ -1268,17 +1271,13 @@ export default function CampusMap({
               <div>
 
                 <strong>
-
                   {getInstruction(step)}
-
                 </strong>
 
                 {step.distance > 0 && (
 
                   <p>
-
                     {formatDistance(step.distance)}
-
                   </p>
 
                 )}
